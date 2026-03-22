@@ -1,0 +1,3557 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantumVis — Quantum Protocol & Algorithm Simulator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@200;400;600&display=swap');
+
+    :root {
+      --bg: #1e1e1e;
+      --panel: #252526;
+      --border: #3c3c3c;
+      --accent: #00ffe7;
+      --accent2: #9d4edd;
+      --accent3: #ff4f8b;
+      --gold: #ffd84a;
+      --text: #e0e0e0;
+      --dim: #888888;
+      --glow: 0 0 20px rgba(0, 255, 231, 0.4);
+      --glow2: 0 0 20px rgba(157, 78, 221, 0.5);
+
+      --bg-head: rgba(7, 13, 31, 0.85);
+      --bg-tabs: rgba(7, 13, 31, 0.9);
+      --bg-panel: rgba(7, 13, 31, 0.7);
+      --bg-tooltip: rgba(7, 13, 31, 0.95);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f4f6f9;
+      --panel: #ffffff;
+      --border: #d1d9e6;
+      --accent: #00897b;
+      --accent2: #5e35b1;
+      --accent3: #d81b60;
+      --gold: #f57c00;
+      --text: #2c3e50;
+      --dim: #7f8c8d;
+      --glow: 0 0 15px rgba(0, 137, 123, 0.3);
+      --glow2: 0 0 15px rgba(94, 53, 177, 0.3);
+
+      --bg-head: rgba(255, 255, 255, 0.9);
+      --bg-tabs: rgba(240, 244, 248, 0.95);
+      --bg-panel: rgba(255, 255, 255, 0.85);
+      --bg-tooltip: rgba(255, 255, 255, 0.98);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      font-weight: 400;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Star background */
+    @keyframes drift {
+      0% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+
+      100% {
+        transform: translateY(0);
+      }
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 20% 20%, rgba(123, 47, 255, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(0, 255, 231, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 50% 100%, rgba(255, 79, 139, 0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      animation: drift 20s ease-in-out infinite;
+      background-image:
+        radial-gradient(1px 1px at 10% 15%, rgba(200, 222, 255, 0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 25% 60%, rgba(200, 222, 255, 0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 30%, rgba(200, 222, 255, 0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 55% 80%, rgba(200, 222, 255, 0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 20%, rgba(200, 222, 255, 0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 85% 50%, rgba(200, 222, 255, 0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 15% 85%, rgba(200, 222, 255, 0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 10%, rgba(200, 222, 255, 0.3) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 35% 45%, rgba(0, 255, 231, 0.5) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 65% 65%, rgba(123, 47, 255, 0.5) 0%, transparent 100%);
+    }
+
+    /* HEADER */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-head);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: 1.5rem;
+      color: var(--accent);
+      text-shadow: var(--glow);
+      letter-spacing: 0.12em;
+    }
+
+    .logo span {
+      color: var(--accent2);
+    }
+
+    .tagline {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--dim);
+      letter-spacing: 0.15em;
+      margin-top: 2px;
+    }
+
+
+    /* TABS */
+    .tabs {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      gap: 0;
+      background: var(--bg-tabs);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 14px 20px;
+      color: var(--dim);
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-bottom: 2px solid transparent;
+      transition: all 0.25s;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    .tab:hover {
+      color: var(--text);
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      text-shadow: var(--glow);
+    }
+
+    /* MAIN LAYOUT */
+    .main {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 280px 1fr 300px;
+      height: calc(100vh - 100px);
+      gap: 0;
+    }
+
+    /* PANELS */
+    .panel {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .panel:last-child {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      font-weight: 700;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* CENTER VISUALIZATION */
+    .viz-area {
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .viz-top {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viz-bottom {
+      height: 200px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0;
+    }
+
+    .viz-bottom-panel {
+      flex: 1;
+      padding: 14px 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .viz-bottom-panel:last-child {
+      border-right: none;
+    }
+
+    .viz-bottom-title {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+
+    /* BLOCH SPHERE CONTAINER */
+    #bloch-container {
+      width: 340px;
+      height: 340px;
+      position: relative;
+    }
+
+    #bloch-canvas {
+      border-radius: 50%;
+    }
+
+    /* CIRCUIT DISPLAY */
+    #circuit-display {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #circuit-svg {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* CONTROLS */
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .ctrl-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ctrl-val {
+      color: var(--accent);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(0, 255, 231, 0.6);
+      cursor: pointer;
+    }
+
+    .btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      padding: 9px 14px;
+      border-radius: 2px;
+      cursor: pointer;
+      border: 1px solid;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      width: 100%;
+      margin-bottom: 6px;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 255, 231, 0.06);
+    }
+
+    .btn-primary:hover {
+      background: rgba(0, 255, 231, 0.15);
+      box-shadow: var(--glow);
+    }
+
+    .btn-secondary {
+      border-color: var(--accent2);
+      color: var(--accent2);
+      background: rgba(123, 47, 255, 0.06);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(123, 47, 255, 0.15);
+      box-shadow: var(--glow2);
+    }
+
+    .btn-danger {
+      border-color: var(--accent3);
+      color: var(--accent3);
+      background: rgba(255, 79, 139, 0.06);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 79, 139, 0.15);
+    }
+
+    .btn-gold {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255, 216, 74, 0.06);
+    }
+
+    .btn-gold:hover {
+      background: rgba(255, 216, 74, 0.15);
+    }
+
+    /* GATE BUTTONS */
+    .gates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .gate-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: rgba(13, 32, 68, 0.6);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .gate-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 255, 231, 0.08);
+      box-shadow: var(--glow);
+    }
+
+    .gate-btn.applied {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* STATE DISPLAY */
+    .state-box {
+      background: rgba(13, 32, 68, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      line-height: 1.9;
+    }
+
+    .state-line {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .state-key {
+      color: var(--dim);
+    }
+
+    .state-val {
+      color: var(--accent);
+    }
+
+    .state-highlight {
+      color: var(--gold);
+    }
+
+    /* PROBABILITY BAR */
+    .prob-bar-wrap {
+      margin-bottom: 10px;
+    }
+
+    .prob-bar-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--dim);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .prob-bar-track {
+      height: 18px;
+      background: rgba(13, 32, 68, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .prob-bar-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15));
+    }
+
+    .bar-0 {
+      background: linear-gradient(90deg, #00ffe7aa, #00ffe7);
+    }
+
+    .bar-1 {
+      background: linear-gradient(90deg, #7b2fffaa, #7b2fff);
+    }
+
+    /* CANVAS CHARTS */
+    canvas.chart {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ALGORITHM STEPS */
+    .algo-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 3px;
+      margin-bottom: 6px;
+      border: 1px solid var(--border);
+      background: rgba(13, 32, 68, 0.3);
+      transition: all 0.3s;
+    }
+
+    .algo-step.active {
+      border-color: var(--accent);
+      background: rgba(0, 255, 231, 0.06);
+    }
+
+    .algo-step.done {
+      border-color: rgba(0, 255, 231, 0.3);
+      opacity: 0.6;
+    }
+
+    .step-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      color: var(--accent);
+      min-width: 22px;
+      padding-top: 1px;
+    }
+
+    .step-info {}
+
+    .step-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .step-desc {
+      font-size: 0.62rem;
+      color: var(--dim);
+      line-height: 1.4;
+    }
+
+    /* LOG */
+    .log {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.62rem;
+      line-height: 1.8;
+      color: var(--dim);
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 8px;
+    }
+
+    .log-time {
+      color: rgba(0, 255, 231, 0.4);
+      min-width: 44px;
+    }
+
+    .log-msg {
+      color: var(--text);
+    }
+
+    .log-msg.good {
+      color: var(--accent);
+    }
+
+    .log-msg.warn {
+      color: var(--gold);
+    }
+
+    .log-msg.info {
+      color: var(--accent2);
+    }
+
+    /* FORMULA */
+    .formula {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(0, 255, 231, 0.15);
+      border-radius: 3px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      color: var(--accent);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    /* SECTION LABEL */
+    .sec-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      color: var(--accent2);
+      margin-bottom: 6px;
+      margin-top: 14px;
+      text-transform: uppercase;
+    }
+
+    /* INFO CARD */
+    .info-card {
+      background: rgba(123, 47, 255, 0.08);
+      border: 1px solid rgba(123, 47, 255, 0.25);
+      border-radius: 3px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.65rem;
+      color: var(--dim);
+      line-height: 1.6;
+    }
+
+    .info-card strong {
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* MEASUREMENT FLASH */
+    .measure-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: rgba(0, 255, 231, 0.08);
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+
+    .measure-flash.active {
+      opacity: 1;
+    }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    /* OVERLAY LABEL */
+    .bloch-labels {
+      position: absolute;
+      pointer-events: none;
+      inset: 0;
+    }
+
+    .bloch-lbl {
+      position: absolute;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: rgba(200, 222, 255, 0.5);
+    }
+
+    /* Page sections */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: grid;
+    }
+
+    /* Entanglement viz */
+    #entangle-canvas {
+      width: 100%;
+      height: 280px;
+    }
+
+    /* Algo select */
+    .algo-card {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: rgba(13, 32, 68, 0.3);
+      transition: all 0.2s;
+    }
+
+    .algo-card:hover,
+    .algo-card.selected {
+      border-color: var(--accent2);
+      background: rgba(123, 47, 255, 0.08);
+    }
+
+    .algo-card-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.62rem;
+      color: var(--accent2);
+      margin-bottom: 4px;
+    }
+
+    .algo-card-desc {
+      font-size: 0.62rem;
+      color: var(--dim);
+      line-height: 1.4;
+    }
+
+    /* Status indicator */
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.4
+      }
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--dim);
+    }
+
+    /* Custom Hover Tooltip */
+    .tooltip-box {
+      position: absolute;
+      background: var(--bg-tooltip);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      line-height: 1.5;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: var(--glow);
+      max-width: 220px;
+      transform: translate(-50%, -10px);
+      text-align: center;
+    }
+
+    .tooltip-box.visible {
+      opacity: 1;
+      transform: translate(-50%, -15px);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="stars"></div>
+  <div id="global-tooltip" class="tooltip-box"></div>
+
+  <header>
+    <div>
+      <div class="logo">Quantum<span>Vis</span></div>
+      <div class="tagline">QUANTUM PROTOCOL & ALGORITHM VISUAL SIMULATOR</div>
+    </div>
+    <div class="header-status">
+      <label style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-right: 16px;">
+        <input type="checkbox" id="theme-toggle"
+          onchange="document.documentElement.setAttribute('data-theme', this.checked ? 'light' : 'dark')"
+          data-tooltip="Switch between Dark and Light mode themes."> <span
+          style="color:var(--accent2); font-size:0.6rem;">THEME</span>
+      </label>
+      <label style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-right: 16px;">
+        <input type="checkbox" id="noise-toggle" data-tooltip="Simulate NISQ hardware noise (Decoherence/Errors).">
+        <span style="color:var(--gold); font-size:0.6rem;">NOISE</span>
+      </label>
+      <span class="status-dot"></span>
+      <span id="status-text">SIMULATOR READY</span>
+    </div>
+    <div class="quote-header"
+      style="max-width: 340px; text-align: right; border-right: 3px solid var(--accent); padding-right: 12px;">
+      <div
+        style="font-style: italic; font-size: 0.72rem; color: var(--text); line-height: 1.4; font-family: 'Exo 2', sans-serif;">
+        "Nature isn't classical, dammit, and if you want to make a simulation of nature, you'd better make it quantum
+        mechanical."
+      </div>
+      <div
+        style="font-family: 'Share Tech Mono', monospace; font-size: 0.6rem; color: var(--accent2); margin-top: 4px; letter-spacing: 0.1em;">
+        — RICHARD FEYNMAN
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('intro')"
+      data-tooltip="Welcome & Overview: Learn how to use this simulator.">⌂ Overview</button>
+    <button class="tab" onclick="switchTab('bloch')"
+      data-tooltip="Explore a single qubit visually in 3D. Good place to start!">⬡ Bloch Sphere</button>
+    <button class="tab" onclick="switchTab('circuit')"
+      data-tooltip="Build multi-qubit circuits by stringing operations together.">⊕ Circuit Builder</button>
+    <button class="tab" onclick="switchTab('algorithms')"
+      data-tooltip="Run famous quantum algorithms that provide massive speedups.">◈ Algorithms</button>
+    <button class="tab" onclick="switchTab('entangle')"
+      data-tooltip="Explore spooky entanglement and quantum communication protocols.">∞ Entanglement</button>
+    <button class="tab" onclick="switchTab('qec')"
+      data-tooltip="Learn how we protect fragile quantum states from errors.">🛡 Error Correction</button>
+    <button class="tab" onclick="switchTab('nisq')"
+      data-tooltip="Lab sandbox to explore real-world hardware decoherence and noise.">☢ NISQ Lab</button>
+  </div>
+
+  <!-- ===================== INTRODUCTION TAB ===================== -->
+  <div class="main page active" id="tab-intro"
+    style="display: grid; grid-template-columns: 1fr; overflow-y: auto; align-items: start;">
+    <div class="panel" style="max-width: 800px; margin: 20px auto; padding: 40px; border-color: var(--accent);">
+      <div class="panel-title"
+        style="font-size: 1.5rem; color: var(--accent); margin-bottom: 20px; text-align: center;">Welcome to QuantumVis
+      </div>
+
+      <div class="info-card"
+        style="font-size: 1rem; line-height: 1.6; margin-bottom: 24px; border-left: 4px solid var(--gold);">
+        <strong>What is this simulator?</strong><br>
+        QuantumVis is an interactive, browser-based quantum computing simulator. It aims to bridge the gap between
+        abstract quantum mathematics and physical intuition by letting you manipulate actual qubits conceptually in
+        real-time. Whether you're a curious beginner or a physics student, this tool provides a sandbox to experiment
+        with quantum states, circuits, and algorithms without writing any code.
+      </div>
+
+      <div class="sec-label"
+        style="font-size: 1.1rem; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 16px;">
+        Core Modules Overview</div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="state-box" style="padding: 16px;">
+          <div style="color: var(--accent); font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">
+            ⬡ Bloch Sphere</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Start here! This tab visualizes a single qubit in 3D space. Apply fundamental operations (like the Hadamard
+            or Pauli gates) and watch how the state vector rotates across the sphere.
+          </div>
+        </div>
+
+        <div class="state-box" style="padding: 16px;">
+          <div
+            style="color: var(--accent2); font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">⊕
+            Circuit Builder</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Ready to combine qubits? Drag and drop logic gates onto a multi-wire circuit. You can run the circuit
+            step-by-step, measure final probabilities, or copy the compiled OpenQASM code!
+          </div>
+        </div>
+
+        <div class="state-box" style="padding: 16px;">
+          <div
+            style="color: var(--accent3); font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">◈
+            Algorithms</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Explore the math behind quantum supremacy. We've pre-loaded famous routines like Grover's Search and Shor's
+            mathematical core. Step through them to observe wave interference algorithms visually!
+          </div>
+        </div>
+
+        <div class="state-box" style="padding: 16px;">
+          <div style="color: var(--gold); font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">∞
+            Entanglement</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Dive into the spookiest part of quantum mechanics. Visualize Bell states with our 3D Cityscape Density
+            Matrix, prove Einstein wrong via CHSH correlations, or run communication protocols like Teleportation.
+          </div>
+        </div>
+
+        <div class="state-box" style="padding: 16px;">
+          <div style="color: #4aff8b; font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">🛡
+            Error Correction</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Quantum states are incredibly fragile. Discover how redundant encoding (like the 3-Qubit Bit-Flip code)
+            allows us to accurately detect and fix hardware errors without destroying the underlying superposition!
+          </div>
+        </div>
+
+        <div class="state-box" style="padding: 16px;">
+          <div style="color: #ff4a4a; font-weight: bold; font-family: 'Orbitron', monospace; margin-bottom: 8px;">☢ NISQ
+            Lab</div>
+          <div style="font-size: 0.85rem; color: var(--text); line-height: 1.5;">
+            Step into the real world. Play with continuous sliders for T1 (Relaxation) and T2 (Dephasing) noise to watch
+            in real-time as your pure quantum states degrade, shrink, and completely collapse into classical mixtures.
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 32px; text-align: center;">
+        <button class="btn btn-primary" style="padding: 12px 32px; font-size: 1rem;" onclick="switchTab('bloch')">Enter
+          Simulator →</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== BLOCH SPHERE TAB ===================== -->
+  <div class="main page" id="tab-bloch" style="display:none">
+
+    <!-- LEFT: Controls -->
+    <div class="panel">
+      <div class="panel-title">⬡ Quantum State Controls</div>
+
+      <div class="sec-label">Single Qubit Gates</div>
+      <div class="gates-grid">
+        <div class="gate-btn" onclick="applyGate('H')"
+          data-tooltip="Hadamard: Puts the qubit in a 50/50 superposition mix.">H</div>
+        <div class="gate-btn" onclick="applyGate('X')" data-tooltip="Pauli-X: Quantum NOT gate. Flips |0⟩ to |1⟩.">X
+        </div>
+        <div class="gate-btn" onclick="applyGate('Y')"
+          data-tooltip="Pauli-Y: Rotates the state 180° around the Y-axis.">Y</div>
+        <div class="gate-btn" onclick="applyGate('Z')"
+          data-tooltip="Pauli-Z: Flips the phase by 180°. Useful for interference.">Z</div>
+        <div class="gate-btn" onclick="applyGate('S')" data-tooltip="S gate: Phase shift of 90 degrees (π/2).">S</div>
+        <div class="gate-btn" onclick="applyGate('T')" data-tooltip="T gate: Phase shift of 45 degrees (π/4).">T</div>
+        <div class="gate-btn" onclick="applyGate('Rϕ')" data-tooltip="Rϕ: Custom phase shift by selected angle.">Rϕ
+        </div>
+        <div class="gate-btn" onclick="applyGate('Rx')"
+          data-tooltip="Rx: Custom rotation around the X-axis by selected angle.">Rx</div>
+        <div class="gate-btn" onclick="applyGate('Ry')"
+          data-tooltip="Ry: Custom rotation around the Y-axis by selected angle.">Ry</div>
+        <div class="gate-btn" onclick="applyGate('Rz')"
+          data-tooltip="Rz: Custom rotation around the Z-axis by selected angle.">Rz</div>
+        <div class="gate-btn" onclick="applyGate('Sdg')"
+          data-tooltip="S-dagger: Reverses the S gate (-90 degree phase shift).">S†</div>
+        <div class="gate-btn" onclick="document.getElementById('custom-modal').style.display='block'"
+          style="border-color:var(--accent); color:var(--accent);" data-tooltip="Design a custom U3 parameter gate.">+
+          New</div>
+      </div>
+
+      <div class="control-group">
+        <div class="ctrl-label">Rotation Angle (θ) <span class="ctrl-val" id="angle-val">π/4</span></div>
+        <input type="range" id="angle-slider" min="0" max="628" value="79" oninput="updateAngle(this.value)"
+          data-tooltip="Adjust the angle for Rx, Ry, and Rz rotations.">
+      </div>
+
+      <button class="btn btn-danger" onclick="resetState()"
+        data-tooltip="Erases all history and returns the qubit to North Pole |0⟩.">↺ Reset to |0⟩</button>
+      <button class="btn btn-gold" onclick="measureState()"
+        data-tooltip="Forces the qubit out of superposition into a simple 0 or 1.">⊙ Measure Qubit</button>
+      <button class="btn btn-secondary" onclick="setStatePlus()"
+        data-tooltip="Jumps to a perfect 50/50 superposition state |+⟩.">→ Set |+⟩</button>
+      <button class="btn btn-secondary" onclick="setStateY()"
+        data-tooltip="Jumps to a 50/50 state with an imaginary phase |i⟩.">↑ Set |i⟩</button>
+
+      <div class="sec-label" style="margin-top:16px">State Preparation</div>
+      <div class="formula" id="state-formula">|ψ⟩ = |0⟩</div>
+
+      <div class="info-card">
+        <strong>New to Quantum?</strong> A classic bit is always 0 or 1. A qubit can be a mix (superposition) of both!
+        The <strong>Bloch Sphere</strong> is a 3D map of this. The North Pole is |0⟩, South Pole is |1⟩.
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Observe the red vector pointing to the North Pole |0⟩.</li>
+          <li><strong>Step 2:</strong> Click the <strong>'H'</strong> (Hadamard gate) to see it jump to the equator
+            (perfect 50/50 mix).</li>
+          <li><strong>Step 3:</strong> Click <strong>'⊙ Measure Qubit'</strong> to collapse it randomly back to |0⟩ or
+            |1⟩.</li>
+          <li><strong>Step 4:</strong> Experiment with manual rotations (Rx, Ry) using the <strong>Angle
+              slider</strong>!</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- CENTER: 3D Bloch Sphere -->
+    <div class="viz-area">
+      <div class="viz-top" id="bloch-viz">
+        <div id="bloch-container">
+          <canvas id="bloch-canvas" width="340" height="340"></canvas>
+          <div class="measure-flash" id="measure-flash"></div>
+        </div>
+      </div>
+
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ MEASUREMENT PROBABILITIES</div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-label"><span>|0⟩</span><span id="prob0-val">100%</span></div>
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill bar-0" id="prob0-bar" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-label"><span>|1⟩</span><span id="prob1-val">0%</span></div>
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill bar-1" id="prob1-bar" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ MEASUREMENT HISTOGRAM</div>
+          <canvas id="hist-canvas" class="chart"></canvas>
+        </div>
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ PHASE DIAGRAM</div>
+          <canvas id="phase-canvas" class="chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: State Info -->
+    <div class="panel">
+      <div class="panel-title">◦ Quantum State Readout</div>
+
+      <div class="state-box">
+        <div class="state-line"><span class="state-key">α (|0⟩ amp)</span><span class="state-val" id="alpha-re">1.000 +
+            0.000i</span></div>
+        <div class="state-line"><span class="state-key">β (|1⟩ amp)</span><span class="state-val" id="beta-re">0.000 +
+            0.000i</span></div>
+        <div class="state-line"><span class="state-key">P(|0⟩)</span><span class="state-highlight"
+            id="p0-read">1.0000</span></div>
+        <div class="state-line"><span class="state-key">P(|1⟩)</span><span class="state-highlight"
+            id="p1-read">0.0000</span></div>
+        <div class="state-line"><span class="state-key">θ (polar)</span><span class="state-val" id="theta-read">0.000
+            rad</span></div>
+        <div class="state-line"><span class="state-key">φ (azimuth)</span><span class="state-val" id="phi-read">0.000
+            rad</span></div>
+        <div class="state-line"><span class="state-key">|r| (purity)</span><span class="state-val"
+            id="purity-read">1.000</span></div>
+      </div>
+
+      <div class="sec-label">Gate History</div>
+      <div class="log" id="gate-log">
+        <div class="log-entry"><span class="log-time">00:00</span><span class="log-msg info">System initialized in
+            |0⟩</span></div>
+      </div>
+
+      <div class="sec-label" style="margin-top:12px">Measurement Results</div>
+      <div class="state-box" id="measure-results">
+        <div style="color:var(--dim);font-size:0.62rem">No measurements yet.<br>Apply gates then measure.</div>
+      </div>
+
+      <div class="sec-label">Bloch Coordinates</div>
+      <div class="state-box">
+        <div class="state-line"><span class="state-key">⟨X⟩</span><span class="state-val" id="ex-read">0.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">⟨Y⟩</span><span class="state-val" id="ey-read">0.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">⟨Z⟩</span><span class="state-val" id="ez-read">1.000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CIRCUIT BUILDER TAB ===================== -->
+  <div class="main page" id="tab-circuit" style="display:none">
+    <div class="panel">
+      <div class="panel-title">⊕ Circuit Designer</div>
+      <div class="sec-label">Available Gates</div>
+      <div class="gates-grid">
+        <div class="gate-btn" onclick="addCircuitGate('H')" data-tooltip="Hadamard: Creates a superposition.">H</div>
+        <div class="gate-btn" onclick="addCircuitGate('X')" data-tooltip="Pauli-X: Flips the target qubit (NOT gate).">X
+        </div>
+        <div class="gate-btn" onclick="addCircuitGate('Y')" data-tooltip="Pauli-Y: Complex 180° rotation.">Y</div>
+        <div class="gate-btn" onclick="addCircuitGate('Z')" data-tooltip="Pauli-Z: Flips the phase of |1⟩.">Z</div>
+        <div class="gate-btn" onclick="addCircuitGate('S')" data-tooltip="S gate: 90° phase shift.">S</div>
+        <div class="gate-btn" onclick="addCircuitGate('T')" data-tooltip="T gate: 45° phase shift.">T</div>
+        <div class="gate-btn" onclick="addCircuitGate('CNOT')"
+          data-tooltip="Controlled-NOT: Flips target IF control is |1⟩.">CNOT</div>
+        <div class="gate-btn" onclick="addCircuitGate('SWAP')" data-tooltip="SWAP: Swaps the state of two qubits.">SWAP
+        </div>
+        <div class="gate-btn" onclick="addCircuitGate('CZ')"
+          data-tooltip="Controlled-Z: Applies Z to target IF control is |1⟩.">CZ</div>
+        <div class="gate-btn" onclick="addCircuitGate('Toff')"
+          data-tooltip="Toffoli: Applies NOT if TWO controls are |1⟩. (CCNOT)">Toff</div>
+        <div class="gate-btn" onclick="addCircuitGate('M')" style="border-color:var(--gold);color:var(--gold)"
+          data-tooltip="Measurement: Collapses qubit to 0 or 1.">M</div>
+        <div class="gate-btn" onclick="document.getElementById('custom-modal').style.display='block'"
+          style="border-color:var(--accent); color:var(--accent);" data-tooltip="Design a custom U3 parameter gate.">+
+          New</div>
+      </div>
+
+      <div class="sec-label">Setup</div>
+      <div class="control-group">
+        <div class="ctrl-label">Qubits <span class="ctrl-val" id="qubit-count-val">2</span></div>
+        <input type="range" id="qubit-count" min="1" max="4" value="2" oninput="setQubitCount(this.value)"
+          data-tooltip="Number of quantum wires in the circuit.">
+      </div>
+      <div class="control-group">
+        <div class="ctrl-label">Target Qubit <span class="ctrl-val" id="target-qubit-val">0</span></div>
+        <input type="range" id="target-qubit-slider" min="0" max="1" value="0"
+          oninput="document.getElementById('target-qubit-val').textContent=this.value"
+          data-tooltip="Select which wire the next gate attaches to.">
+      </div>
+
+      <button class="btn btn-primary" onclick="runCircuit()"
+        data-tooltip="Compute the final probabilities at the end of the circuit.">▶ Run Circuit</button>
+      <button class="btn btn-secondary" onclick="stepCircuit()" data-tooltip="Highlight gates step-by-step.">→
+        Step</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button class="btn btn-danger" onclick="clearCircuit()" data-tooltip="Erase all gates.">✕ Clear</button>
+        <button class="btn btn-gold" onclick="copyQASM()" data-tooltip="Copy circuit as OpenQASM 2.0 string.">📋 Copy
+          QASM</button>
+      </div>
+
+      <div class="info-card" style="margin-top:10px;">
+        <strong>Circuit Builder:</strong> Multi-qubit algorithms look like musical scores. Wires are qubits flowing
+        through time, and blocks are operations.
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Select a 'Target Qubit' wire using the slider.</li>
+          <li><strong>Step 2:</strong> Click a gate (like <strong>'H'</strong> or <strong>'X'</strong>) to place it on
+            the wire.</li>
+          <li><strong>Step 3:</strong> Click <strong>'▶ Run Circuit'</strong> to compute the final output probabilities
+            instantly.</li>
+          <li><strong>Step 4:</strong> Try loading the <strong>'Bell State |Φ+⟩'</strong> preset to see how entanglement
+            is made!</li>
+        </ul>
+      </div>
+
+      <div class="sec-label" style="margin-top:12px">Presets</div>
+      <button class="btn btn-gold" onclick="loadPreset('bell')"
+        data-tooltip="Creates basic entanglement between two qubits.">Bell State |Φ+⟩</button>
+      <button class="btn btn-gold" onclick="loadPreset('ghz')" data-tooltip="Creates 3-qubit entanglement.">GHZ
+        State</button>
+      <button class="btn btn-gold" onclick="loadPreset('qft2')" data-tooltip="Fourier transform for 2 qubits.">QFT (2
+        qubits)</button>
+      <button class="btn btn-gold" onclick="loadPreset('teleport')"
+        data-tooltip="Circuit to teleport a state (requires 3 qubits).">Teleportation</button>
+      <button class="btn btn-gold" onclick="loadPreset('qec')"
+        data-tooltip="3-Qubit Bit Flip Code error correction sequence.">Error Correction</button>
+    </div>
+
+    <div class="viz-area">
+      <div class="viz-top" style="flex-direction:column; padding:20px; gap:20px; align-items:stretch;">
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em; text-align:center">
+          QUANTUM CIRCUIT</div>
+        <svg id="circuit-svg" height="200"
+          style="width:100%;background:rgba(7,13,31,0.6);border:1px solid var(--border);border-radius:4px;"></svg>
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent2);letter-spacing:0.15em; text-align:center">
+          STATE EVOLUTION</div>
+        <canvas id="circuit-state-canvas"
+          style="width:100%;height:160px;border:1px solid var(--border);border-radius:4px;"></canvas>
+      </div>
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel" style="flex:2">
+          <div class="viz-bottom-title">◦ OUTPUT STATE PROBABILITIES</div>
+          <canvas id="circuit-prob-canvas" class="chart"></canvas>
+        </div>
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ CIRCUIT LOG</div>
+          <div class="log" id="circuit-log">
+            <div class="log-entry"><span class="log-time">INIT</span><span class="log-msg info">Ready. Add gates
+                above.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">◦ Circuit State</div>
+      <div class="state-box" id="circuit-state-box">
+        <div style="color:var(--dim);font-size:0.62rem">Build a circuit to see state output.</div>
+      </div>
+      <div class="sec-label">Gate Sequence</div>
+      <div class="log" id="gate-sequence" style="max-height:200px">
+        <div style="color:var(--dim);font-size:0.62rem">No gates added yet.</div>
+      </div>
+      <div class="sec-label" style="margin-top:12px">Matrix</div>
+      <div class="formula" id="gate-matrix" style="font-size:0.6rem;line-height:1.6">
+        Select a gate to see its matrix
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ALGORITHMS TAB ===================== -->
+  <div class="main page" id="tab-algorithms" style="display:none">
+    <div class="panel">
+      <div class="panel-title">◈ Quantum Algorithms</div>
+
+      <div class="algo-card selected" id="algo-deutz" onclick="selectAlgo('deutsch')">
+        <div class="algo-card-name">DEUTSCH-JOZSA</div>
+        <div class="algo-card-desc">Determine if f is constant or balanced in one query. Exponential quantum speedup.
+        </div>
+      </div>
+      <div class="algo-card" id="algo-grover" onclick="selectAlgo('grover')">
+        <div class="algo-card-name">GROVER'S SEARCH</div>
+        <div class="algo-card-desc">Search unsorted database of N items in O(√N) queries. Quadratic speedup.</div>
+      </div>
+      <div class="algo-card" id="algo-bernstein" onclick="selectAlgo('bernstein')">
+        <div class="algo-card-name">BERNSTEIN-VAZIRANI</div>
+        <div class="algo-card-desc">Find hidden string s using a single oracle query vs N classical queries.</div>
+      </div>
+      <div class="algo-card" id="algo-simon" onclick="selectAlgo('simon')">
+        <div class="algo-card-name">SIMON'S PROBLEM</div>
+        <div class="algo-card-desc">Find period s of f(x)=f(x⊕s). Exponential quantum speedup.</div>
+      </div>
+      <div class="algo-card" id="algo-qft" onclick="selectAlgo('qft')">
+        <div class="algo-card-name">QUANTUM FOURIER TRANSFORM</div>
+        <div class="algo-card-desc">Transforms state to momentum basis. Core of Shor's algorithm and period finding.
+        </div>
+      </div>
+
+      <div class="control-group" style="margin-top:14px">
+        <div class="ctrl-label">Problem Size (n bits) <span class="ctrl-val" id="algo-n-val">3</span></div>
+        <input type="range" id="algo-n" min="1" max="5" value="3"
+          oninput="document.getElementById('algo-n-val').textContent=this.value; if(currentAlgo==='grover'){updateGroverMax();} updateAlgoViz()">
+      </div>
+
+      <div class="control-group" id="grover-iter-group" style="display:none; margin-top:10px;">
+        <div class="ctrl-label">Grover Iterations <span class="ctrl-val" id="grover-iter-val">0</span></div>
+        <input type="range" id="grover-iter" min="0" max="15" value="0"
+          oninput="document.getElementById('grover-iter-val').textContent=this.value; updateAlgoViz()"
+          data-tooltip="Visualize Amplitude Amplification. Play with the slider to see probability amplitudes 'slosh' toward the solution, and observe over-rotation effects!">
+      </div>
+
+      <button class="btn btn-primary" onclick="runAlgorithm()"
+        data-tooltip="Run the full algorithm sequence automatically.">▶ Run Algorithm</button>
+      <button class="btn btn-secondary" onclick="stepAlgorithm()" data-tooltip="Step through the algorithm carefully.">→
+        Next Step</button>
+      <button class="btn btn-danger" onclick="resetAlgorithm()" data-tooltip="Restart the sequence.">↺ Reset</button>
+
+      <div class="info-card" style="margin-top:10px;">
+        <strong>Algorithms:</strong> Quantum algorithms perform exponentially fewer calculations than classical
+        computers by using <em>interference</em> to amplify the correct answer.
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Click on an algorithm above (e.g. <strong>"Grover's Search"</strong>).</li>
+          <li><strong>Step 2:</strong> Adjust the problem size <strong>'n bits'</strong> if you like (more bits = harder
+            for classical!).</li>
+          <li><strong>Step 3:</strong> Click <strong>'▶ Run Algorithm'</strong> to execute all steps, or click
+            <strong>'→ Next Step'</strong> to individually trace the quantum wave interference!</li>
+          <li><strong>Step 4:</strong> Observe the Complexity Analysis to see the exponential speedup!</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="viz-area">
+      <div class="viz-top"
+        style="flex-direction:column; padding:16px; gap:12px; overflow-y:auto; align-items:stretch; justify-content:flex-start;">
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em; text-align:center"
+          id="algo-title">DEUTSCH-JOZSA ALGORITHM</div>
+        <div style="display:flex;gap:12px;">
+          <svg id="algo-circuit-svg"
+            style="flex:1;height:180px;background:rgba(7,13,31,0.6);border:1px solid var(--border);border-radius:4px;"></svg>
+          <div style="width:220px;">
+            <div class="viz-bottom-title">ALGORITHM STEPS</div>
+            <div id="algo-steps"></div>
+          </div>
+        </div>
+        <canvas id="algo-amplitude-canvas"
+          style="width:100%;height:180px;border:1px solid var(--border);border-radius:4px;background:rgba(7,13,31,0.6);"></canvas>
+      </div>
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel" style="flex:2">
+          <div class="viz-bottom-title">◦ AMPLITUDE DISTRIBUTION</div>
+          <canvas id="algo-hist-canvas" class="chart"></canvas>
+        </div>
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ CLASSICAL vs QUANTUM QUERIES</div>
+          <canvas id="complexity-canvas" class="chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">◦ Algorithm Analysis</div>
+      <div class="state-box" id="algo-result-box">
+        <div style="color:var(--dim);font-size:0.62rem">Run the algorithm to see results.</div>
+      </div>
+
+      <div class="sec-label">Complexity</div>
+      <div class="state-box" id="algo-complexity">
+        <div class="state-line"><span class="state-key">Classical</span><span class="state-val"
+            id="c-classical">O(2ⁿ)</span></div>
+        <div class="state-line"><span class="state-key">Quantum</span><span class="state-val" id="c-quantum">O(1)</span>
+        </div>
+        <div class="state-line"><span class="state-key">Speedup</span><span class="state-highlight"
+            id="c-speedup">Exponential</span></div>
+      </div>
+
+      <div class="sec-label">State at each step</div>
+      <div class="log" id="algo-log" style="max-height:200px">
+        <div class="log-entry"><span class="log-time">—</span><span class="log-msg info">Select algorithm and press
+            Run.</span></div>
+      </div>
+
+      <div class="sec-label" style="margin-top:12px">Oracle Type</div>
+      <div class="gates-grid" style="grid-template-columns:1fr 1fr">
+        <div class="gate-btn" id="oracle-const" onclick="setOracle('constant')"
+          style="border-color:var(--accent);color:var(--accent)">Constant</div>
+        <div class="gate-btn" id="oracle-bal" onclick="setOracle('balanced')">Balanced</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ENTANGLEMENT TAB ===================== -->
+  <div class="main page" id="tab-entangle" style="display:none">
+    <div class="panel">
+      <div class="panel-title">∞ Entanglement & Protocols</div>
+
+      <div class="info-card" style="margin-bottom:12px;">
+        <strong>Entanglement:</strong> The hallmark of quantum! Two qubits tied together. Measuring one instantly tells
+        you what the other will be.
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Click <strong>'|Φ⁺⟩'</strong> under Bell States to link two qubits together.
+            Notice the Density Matrix graph updating!</li>
+          <li><strong>Step 2:</strong> Click <strong>'⟳ Quantum Teleportation'</strong> under Protocols.</li>
+          <li><strong>Step 3:</strong> Watch the particle stream animation and read the log to see Alice successfully
+            teleport her unknown state to Bob using classical bits and their shared entanglement!</li>
+        </ul>
+      </div>
+
+      <div class="sec-label">Bell States (Entangled Pairs)</div>
+      <button class="btn btn-primary" onclick="setBellState('phi+')"
+        data-tooltip="If Q0 is 0, Q1 is 0. If Q0 is 1, Q1 is 1.">|Φ⁺⟩ = (|00⟩+|11⟩)/√2</button>
+      <button class="btn btn-primary" onclick="setBellState('phi-')"
+        data-tooltip="Same as Phi+ but with a negative quantum phase.">|Φ⁻⟩ = (|00⟩-|11⟩)/√2</button>
+      <button class="btn btn-primary" onclick="setBellState('psi+')"
+        data-tooltip="If Q0 is 0, Q1 is 1. Guaranteed opposite!">|Ψ⁺⟩ = (|01⟩+|10⟩)/√2</button>
+      <button class="btn btn-primary" onclick="setBellState('psi-')"
+        data-tooltip="Opposites with a negative phase.">|Ψ⁻⟩ = (|01⟩-|10⟩)/√2</button>
+
+      <div class="sec-label" style="margin-top:14px">Communication Protocols</div>
+      <button class="btn btn-secondary" onclick="runProtocol('teleport')"
+        data-tooltip="Moves an unknown state perfectly from Alice to Bob.">⟳ Quantum Teleportation</button>
+      <button class="btn btn-secondary" onclick="runProtocol('superdense')"
+        data-tooltip="Sends 2 classical bits securely using only 1 physical qubit!">⬡ Superdense Coding</button>
+      <button class="btn btn-secondary" onclick="runProtocol('epr')"
+        data-tooltip="Proves Einstein wrong using Bell's Inequality.">∞ EPR Correlation Demo</button>
+      <button class="btn btn-secondary" onclick="runProtocol('bb84')"
+        data-tooltip="An unhackable cryptography key exchange method.">🗝 BB84 Key Distribution</button>
+
+      <div class="sec-label" style="margin-top:14px">EPR Settings</div>
+      <div class="control-group">
+        <div class="ctrl-label">Measurement Angle A <span class="ctrl-val" id="angle-a-val">0°</span></div>
+        <input type="range" id="angle-a" min="0" max="360" value="0" oninput="updateEPR()">
+      </div>
+      <div class="control-group">
+        <div class="ctrl-label">Measurement Angle B <span class="ctrl-val" id="angle-b-val">0°</span></div>
+        <input type="range" id="angle-b" min="0" max="360" value="0" oninput="updateEPR()">
+      </div>
+
+      <div class="info-card">
+        <strong>Bell Inequality:</strong> CHSH bound S ≤ 2 for classical, up to 2√2 ≈ 2.828 for quantum. Violation
+        proves entanglement is real.
+      </div>
+      <div class="state-box">
+        <div class="state-line"><span class="state-key">CHSH S</span><span class="state-highlight"
+            id="chsh-val">—</span></div>
+        <div class="state-line"><span class="state-key">Classical limit</span><span class="state-val">≤ 2.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">Tsirelson bound</span><span class="state-val">2.828</span></div>
+      </div>
+    </div>
+
+    <div class="viz-area">
+      <div class="viz-top"
+        style="flex-direction:column; padding:16px; gap:12px; overflow-y:auto; align-items:stretch; justify-content:flex-start;">
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em; text-align:center"
+          id="entangle-title">BELL STATE VISUALIZATION</div>
+        <div style="display:flex; gap:12px; flex:1;">
+          <canvas id="entangle-canvas"
+            style="flex:1;height:260px;background:rgba(7,13,31,0.6);border:1px solid var(--border);border-radius:4px;"></canvas>
+          <div style="width:200px; display:flex; flex-direction:column; gap:8px;">
+            <div class="viz-bottom-title">TWO-QUBIT STATE</div>
+            <div class="state-box" id="twoq-state" style="flex:1;font-size:0.62rem;">
+              <div class="state-line"><span class="state-key">|00⟩</span><span class="state-val" id="amp00">0.707</span>
+              </div>
+              <div class="state-line"><span class="state-key">|01⟩</span><span class="state-val" id="amp01">0.000</span>
+              </div>
+              <div class="state-line"><span class="state-key">|10⟩</span><span class="state-val" id="amp10">0.000</span>
+              </div>
+              <div class="state-line"><span class="state-key">|11⟩</span><span class="state-val" id="amp11">0.707</span>
+              </div>
+            </div>
+            <div class="viz-bottom-title">CONCURRENCE</div>
+            <div class="state-box">
+              <div class="state-line"><span class="state-key">C</span><span class="state-highlight"
+                  id="concurrence">1.000</span></div>
+              <div class="state-line"><span class="state-key">Entangled</span><span class="state-val"
+                  id="is-entangled">YES</span></div>
+            </div>
+          </div>
+        </div>
+        <canvas id="correlation-canvas"
+          style="width:100%;height:160px;border:1px solid var(--border);border-radius:4px;background:rgba(7,13,31,0.6);"></canvas>
+      </div>
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel">
+          <div class="viz-bottom-title">◦ PROTOCOL STEPS</div>
+          <div class="log" id="protocol-log">
+            <div class="log-entry"><span class="log-time">INIT</span><span class="log-msg info">Select a Bell state or
+                protocol.</span></div>
+          </div>
+        </div>
+        <div class="viz-bottom-panel" style="flex:2">
+          <div class="viz-bottom-title">◦ MEASUREMENT CORRELATIONS (1000 shots)</div>
+          <canvas id="corr-hist-canvas" class="chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">◦ Entanglement Analysis</div>
+      <div class="formula" id="bell-formula">|Φ⁺⟩ = (|00⟩ + |11⟩)/√2</div>
+
+      <div class="sec-label">Density Matrix ρ</div>
+      <canvas id="density-canvas"
+        style="width:100%;height:120px;border:1px solid var(--border);border-radius:4px;background:rgba(7,13,31,0.6);margin-bottom:10px;"></canvas>
+
+      <div class="sec-label">Correlations</div>
+      <div class="state-box">
+        <div class="state-line"><span class="state-key">⟨Z⊗Z⟩</span><span class="state-val" id="zz-corr">1.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">⟨X⊗X⟩</span><span class="state-val" id="xx-corr">1.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">⟨Y⊗Y⟩</span><span class="state-val" id="yy-corr">-1.000</span>
+        </div>
+        <div class="state-line"><span class="state-key">von Neumann S</span><span class="state-val"
+            id="vn-entropy">1.000 bit</span></div>
+      </div>
+
+      <div class="sec-label" style="margin-top:8px">Protocol Explanation</div>
+      <div class="info-card" id="protocol-explain">
+        Bell states are maximally entangled two-qubit states. Measuring one qubit instantly determines the other,
+        regardless of distance.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== QEC TAB ===================== -->
+  <div class="main page" id="tab-qec" style="display:none">
+    <!-- LEFT: Controls -->
+    <div class="panel">
+      <div class="panel-title">🛡 Error Correction Lab</div>
+
+      <div class="info-card" style="margin-bottom:12px;">
+        <strong>Error Correction:</strong> We can spread information across multiple entangled physical qubits to
+        protect against random environmental noise flips.
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Click <strong>'3-Qubit Bit Flip Code'</strong>. This mathematically clones the
+            state safely into 3 physical qubits.</li>
+          <li><strong>Step 2:</strong> Click <strong>'X Error'</strong> to simulate a rogue hardware flip on the target
+            qubit. Notice the fidelity drop to 50% (Corrupted)!</li>
+          <li><strong>Step 3:</strong> Click <strong>'Diagnose & Correct'</strong>. Ancilla qubits will cleverly measure
+            the parity and automatically repair the broken qubit!</li>
+        </ul>
+      </div>
+
+      <div class="sec-label">1. Choose Logical Encoding</div>
+      <div class="gates-grid" style="grid-template-columns:1fr; margin-bottom:12px;">
+        <button class="btn btn-secondary" id="qec-btn-bit" onclick="setupQEC('bitflip')"
+          style="border-color:var(--accent); color:var(--accent);">3-Qubit Bit Flip Code</button>
+        <button class="btn btn-secondary" id="qec-btn-phase" onclick="setupQEC('phaseflip')">3-Qubit Phase Flip
+          Code</button>
+      </div>
+
+      <div class="sec-label">2. Inject Manual Error</div>
+      <div class="controls-group"
+        style="padding:12px; background:rgba(7,13,31,0.5); border:1px solid var(--border); border-radius:4px; margin-bottom:12px;">
+        <div style="font-size:0.75rem; color:var(--dim); margin-bottom:8px;">Target Qubit for Error:</div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <label><input type="radio" name="qec-target" value="0" checked> Q0</label>
+          <label><input type="radio" name="qec-target" value="1"> Q1</label>
+          <label><input type="radio" name="qec-target" value="2"> Q2</label>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-danger" style="flex:1" onclick="injectQECError('X')"
+            data-tooltip="Simulate a random Bit Flip (X) on the target qubit.">X Error</button>
+          <button class="btn btn-danger" style="flex:1" onclick="injectQECError('Z')"
+            data-tooltip="Simulate a random Phase Flip (Z) on the target qubit.">Z Error</button>
+        </div>
+      </div>
+
+      <div class="sec-label">3. Correction Sequence</div>
+      <button class="btn btn-primary" onclick="runQECSyndrome()"
+        data-tooltip="Measures Parity to diagnose the error and applies the feed-forward correction automatically.">Diagnose
+        & Correct</button>
+      <button class="btn btn-secondary" style="margin-top:8px" onclick="resetQEC()">↺ Reset Lab</button>
+    </div>
+
+    <!-- CENTER: Viz Flowchart -->
+    <div class="viz-area">
+      <div class="viz-top" style="flex-direction:column; padding:16px; align-items:stretch;">
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em; text-align:center; margin-bottom:12px;">
+          LOGICAL QUBIT LIFECYCLE</div>
+        <div id="qec-flowchart"
+          style="flex:1; border:1px solid var(--border); background:rgba(7,13,31,0.6); border-radius:4px; padding:16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto;">
+          <!-- Rendered dynamically via JS -->
+          <div style="color:var(--dim); text-align:center; margin-top:40px;">Select an Encoding Code to begin.</div>
+        </div>
+      </div>
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel" style="flex:1">
+          <div class="viz-bottom-title">◦ SYNDROME MEASUREMENT</div>
+          <div class="state-box" id="qec-syndrome"
+            style="height:100%; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px;">
+            <div style="font-size:2rem; font-family:'Share Tech Mono'; color:var(--dim);">--</div>
+            <div style="font-size:0.65rem; color:var(--dim);">No measurement yet</div>
+          </div>
+        </div>
+        <div class="viz-bottom-panel" style="flex:2">
+          <div class="viz-bottom-title">◦ LOGICAL STATE FIDELITY</div>
+          <canvas id="qec-fidelity-canvas" style="width:100%; height:80px;"></canvas>
+          <div id="qec-fidelity-text"
+            style="text-align:center; color:var(--dim); font-size:1rem; margin-top:8px; font-family:'Share Tech Mono';">
+            100.0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Mechanics Panel -->
+    <div class="panel">
+      <div class="panel-title">◦ QEC Mechanics</div>
+      <div class="state-box" id="qec-mechanics">
+        <div class="state-line"><span class="state-key">Current Protocol</span><span class="state-val"
+            id="qec-proto-name">None</span></div>
+        <div class="state-line"><span class="state-key">Protects Against</span><span class="state-highlight"
+            id="qec-protects">--</span></div>
+      </div>
+
+      <div class="sec-label">How it works</div>
+      <div class="formula" style="font-size:0.65rem; line-height:1.6; font-family:'Share Tech Mono';"
+        id="qec-explanation">
+        To protect a state α|0⟩ + β|1⟩ from bit flips, we encode it into three physical qubits: α|000⟩ + β|111⟩.
+        <br><br>If an error flips the middle qubit to α|010⟩ + β|101⟩, we can compare adjacent qubits (Parity
+        Measurement) to determine exactly which qubit flipped, without measuring the specific values of α or β!
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NISQ LAB TAB ===================== -->
+  <div class="main page" id="tab-nisq" style="display:none">
+    <!-- LEFT: Controls -->
+    <div class="panel">
+      <div class="panel-title">☢ NISQ Decoherence Lab</div>
+
+      <div class="info-card" style="margin-bottom:12px;">
+        <strong>NISQ Era:</strong> We live in the Noisy Intermediate-Scale Quantum era. Over time, qubits lose energy to
+        the environment (Relaxation) or lose their quantum phase (Dephasing).
+        <ul style="margin-top:8px; padding-left:16px; font-size:0.8rem; line-height:1.5; color:var(--text);">
+          <li><strong>Step 1:</strong> Click <strong>'|+⟩ (Equator)'</strong> to set the initial perfect pure state.
+          </li>
+          <li><strong>Step 2:</strong> Click <strong>'▶ Start Time Flow'</strong>.</li>
+          <li><strong>Step 3:</strong> Adjust the <strong>T₁</strong> and <strong>T₂</strong> noise sliders and watch
+            the Decoherence Curves decay rapidly!</li>
+          <li><strong>Step 4:</strong> Observe the Mixed State Sphere. See how the pure vector collapses inward as the
+            state loses its quantum purity!</li>
+        </ul>
+      </div>
+
+      <div class="sec-label">Noise Parameters</div>
+      <div class="control-group">
+        <div class="ctrl-label">T₁ Relaxation (Amplitude Damping) <span class="ctrl-val" id="nisq-t1-val">0.02</span>
+        </div>
+        <input type="range" id="nisq-t1" min="0" max="200" value="20"
+          oninput="document.getElementById('nisq-t1-val').textContent=(this.value/1000).toFixed(3); updateNISQ()">
+      </div>
+      <div class="control-group">
+        <div class="ctrl-label">T₂ Dephasing (Phase Damping) <span class="ctrl-val" id="nisq-t2-val">0.05</span></div>
+        <input type="range" id="nisq-t2" min="0" max="200" value="50"
+          oninput="document.getElementById('nisq-t2-val').textContent=(this.value/1000).toFixed(3); updateNISQ()">
+      </div>
+
+      <div class="sec-label">Initial Pure State</div>
+      <div class="gates-grid" style="grid-template-columns:1fr 1fr;">
+        <button class="btn btn-secondary" onclick="setNISQInitial('|0⟩')">|0⟩ (North)</button>
+        <button class="btn btn-secondary" onclick="setNISQInitial('|1⟩')">|1⟩ (South)</button>
+        <button class="btn btn-secondary" onclick="setNISQInitial('|+⟩')"
+          style="border-color:var(--accent); color:var(--accent);">|+⟩ (Equator)</button>
+        <button class="btn btn-secondary" onclick="setNISQInitial('|i⟩')">|i⟩ (Y-axis)</button>
+      </div>
+
+      <div class="sec-label" style="margin-top:16px;">Simulation Control</div>
+      <button class="btn btn-danger" onclick="toggleNISQSim()" id="nisq-sim-btn">▶ Start Time Flow</button>
+      <button class="btn btn-secondary" style="margin-top:8px" onclick="resetNISQ()">↺ Reset Environment</button>
+    </div>
+
+    <!-- CENTER: Decoherence Curves -->
+    <div class="viz-area">
+      <div class="viz-top" style="flex-direction:column; padding:16px; align-items:stretch;">
+        <div
+          style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:0.15em; text-align:center; margin-bottom:12px;">
+          DECOHERENCE CURVES (FIDELITY VS TIME)</div>
+        <div
+          style="flex:1; border:1px solid var(--border); background:rgba(7,13,31,0.6); border-radius:4px; padding:16px; position:relative;">
+          <canvas id="nisq-curve-canvas" style="width:100%; height:100%;"></canvas>
+          <div
+            style="position:absolute; top:24px; right:24px; font-family:'Share Tech Mono'; font-size:0.7rem; display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div style="width:10px;height:10px;background:#00ffe7;"></div> P(|0⟩)
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div style="width:10px;height:10px;background:#7b2fff;"></div> P(|1⟩)
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div style="width:10px;height:10px;background:#ffd84a;"></div> Coherence (ρ₀₁)
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="viz-bottom">
+        <div class="viz-bottom-panel" style="flex:1">
+          <div class="viz-bottom-title">◦ SIMULATION LOG</div>
+          <div class="log" id="nisq-log" style="height:80px;">
+            <div class="log-entry"><span class="log-time">SIM</span><span class="log-msg info">Environment initialized.
+                Waiting for time flow.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Shrinking Bloch Sphere -->
+    <div class="panel">
+      <div class="panel-title">◦ Mixed State Sphere</div>
+      <div
+        style="flex:1; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); background:var(--panel); border-radius:4px; margin-top:8px; padding:16px;">
+        <canvas id="nisq-bloch-canvas" width="220" height="220"></canvas>
+      </div>
+
+      <div class="state-box" style="margin-top:12px;">
+        <div class="state-line"><span class="state-key">Bloch Vector Length |r|</span><span class="state-highlight"
+            id="nisq-r-val">1.000</span></div>
+        <div class="state-line"><span class="state-key">Purity Tr(ρ²)</span><span class="state-val"
+            id="nisq-purity-val">1.000</span></div>
+      </div>
+
+      <div class="formula" style="font-size:0.6rem; text-align:left; margin-top:12px;">
+        <div style="color:var(--accent);">T₁ (Amplitude Damping):</div>
+        Qubit spontaneously emits energy, decaying steadily from |1⟩ down to |0⟩. Ultimately shrinking the sphere
+        towards North Pole.
+        <br><br>
+        <div style="color:#ff4a4a;">T₂ (Phase Damping):</div>
+        Loss of quantum information relative phase without losing energy. Collapses superpositions (equator) into
+        classical probabilities (Z-axis).
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Gate Modal -->
+  <div id="custom-modal"
+    style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--panel); border:1px solid var(--accent); padding:24px; z-index:10000; border-radius:8px; box-shadow:var(--glow); width:320px;">
+    <div
+      style="font-size:1.1rem; color:var(--accent); margin-bottom:16px; font-family:'Orbitron',monospace; text-align:center;">
+      CREATE U3 MATRIX GATE</div>
+    <div style="font-size:0.75rem; color:var(--dim); margin-bottom:16px; line-height:1.4;">
+      Define any single-qubit unitary gate using Euler angles (θ, ϕ, λ).
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="font-size:0.8rem; color:var(--text);">Theta (θ)</label>
+        <input type="number" id="cg-theta" placeholder="1.57"
+          style="width:60%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:6px; outline:none;"
+          value="1.5708">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="font-size:0.8rem; color:var(--text);">Phi (ϕ)</label>
+        <input type="number" id="cg-phi" placeholder="0"
+          style="width:60%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:6px; outline:none;"
+          value="0">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="font-size:0.8rem; color:var(--text);">Lambda (λ)</label>
+        <input type="number" id="cg-lam" placeholder="3.14"
+          style="width:60%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:6px; outline:none;"
+          value="3.1416">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="font-size:0.8rem; color:var(--accent2); font-weight:bold;">Gate Name</label>
+        <input type="text" id="cg-name" placeholder="U1"
+          style="width:60%; background:var(--bg); border:1px solid var(--accent2); color:var(--text); padding:6px; outline:none; font-family:'Share Tech Mono';"
+          value="U1">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; gap:12px; margin-top:20px;">
+      <button class="btn btn-danger" style="flex:1;"
+        onclick="document.getElementById('custom-modal').style.display='none'">Cancel</button>
+      <button class="btn btn-primary" style="flex:2;" onclick="saveCustomGate()">Inject Gate</button>
+    </div>
+  </div>
+
+  <script>
+    // ================================================================
+    //  QUANTUM STATE ENGINE
+    // ================================================================
+
+    // Complex number helpers
+    const C = (re, im = 0) => ({ re, im });
+    const cadd = (a, b) => C(a.re + b.re, a.im + b.im);
+    const cmul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+    const cabs = a => Math.sqrt(a.re * a.re + a.im * a.im);
+    const cabs2 = a => a.re * a.re + a.im * a.im;
+    const cconj = a => C(a.re, -a.im);
+    const cphase = a => Math.atan2(a.im, a.re);
+
+    // 2x2 matrix × vector
+    function mv2(M, v) {
+      return [
+        cadd(cmul(M[0][0], v[0]), cmul(M[0][1], v[1])),
+        cadd(cmul(M[1][0], v[0]), cmul(M[1][1], v[1]))
+      ];
+    }
+
+    // Single qubit state [alpha, beta]
+    let qubit = [C(1), C(0)];
+    let rotAngle = Math.PI / 4;
+    let measureCount = { zero: 0, one: 0 };
+    let gateHistory = [];
+    let teleportState = { active: false, start: 0 };
+
+    // Gate matrices
+    const GATES = {
+      H: [[C(1 / Math.SQRT2), C(1 / Math.SQRT2)], [C(1 / Math.SQRT2), C(-1 / Math.SQRT2)]],
+      X: [[C(0), C(1)], [C(1), C(0)]],
+      Y: [[C(0), C(0, -1)], [C(0, 1), C(0)]],
+      Z: [[C(1), C(0)], [C(0), C(-1)]],
+      S: [[C(1), C(0)], [C(0), C(0, 1)]],
+      T: [[C(1), C(0)], [C(0), C(Math.cos(Math.PI / 4), Math.sin(Math.PI / 4))]],
+      Sdg: [[C(1), C(0)], [C(0), C(0, -1)]],
+    };
+
+    function saveCustomGate() {
+      const th = parseFloat(document.getElementById('cg-theta').value) || 0;
+      const ph = parseFloat(document.getElementById('cg-phi').value) || 0;
+      const lam = parseFloat(document.getElementById('cg-lam').value) || 0;
+      let name = document.getElementById('cg-name').value.trim();
+      if (!name) name = 'U';
+
+      const c = Math.cos(th / 2), s = Math.sin(th / 2);
+      const m00 = C(c, 0);
+      const m01 = C(-Math.cos(lam) * s, -Math.sin(lam) * s);
+      const m10 = C(Math.cos(ph) * s, Math.sin(ph) * s);
+      const m11 = C(Math.cos(ph + lam) * c, Math.sin(ph + lam) * c);
+
+      const mat = [[m00, m01], [m10, m11]];
+      GATES[name] = mat;
+      matrices[name] = mat;
+      gateMatrixStr[name] = `Custom ${name}\nU3(${th.toFixed(2)}, ${ph.toFixed(2)}, ${lam.toFixed(2)})`;
+
+      // Inject into DOM Blochs & Circuit Builder dynamically before the '+ New' button
+      document.querySelectorAll('.gates-grid').forEach(grid => {
+        // Ensure it's not the algorithms oracle grid
+        if (!grid.closest('#tab-bloch') && !grid.closest('#tab-circuit')) return;
+
+        const div = document.createElement('div');
+        div.className = 'gate-btn';
+        div.style.borderColor = 'var(--accent3)';
+        div.style.color = 'var(--accent3)';
+        div.textContent = name;
+        div.setAttribute('data-tooltip', `Custom U3: θ=${th.toFixed(2)}, ϕ=${ph.toFixed(2)}, λ=${lam.toFixed(2)}`);
+
+        if (grid.closest('#tab-bloch')) {
+          div.onclick = () => applyGate(name);
+        } else if (grid.closest('#tab-circuit')) {
+          div.onclick = () => addCircuitGate(name);
+        }
+        grid.insertBefore(div, grid.lastElementChild);
+      });
+
+      document.getElementById('custom-modal').style.display = 'none';
+    }
+
+    function getRot(axis, theta) {
+      const c = Math.cos(theta / 2), s = Math.sin(theta / 2);
+      if (axis === 'x') return [[C(c), C(0, -s)], [C(0, -s), C(c)]];
+      if (axis === 'y') return [[C(c), C(-s)], [C(s), C(c)]];
+      if (axis === 'z') return [[C(c, s), C(0)], [C(0), C(c, -s)]];
+      if (axis === 'ϕ') return [[C(1), C(0)], [C(0), C(Math.cos(theta), Math.sin(theta))]];
+    }
+
+    let baseQubit = null;
+    let activeParamGate = null;
+
+    function applyGate(name) {
+      if (['Rx', 'Ry', 'Rz', 'Rϕ'].includes(name)) { // Added Rϕ
+        if (activeParamGate !== name) {
+          baseQubit = [C(qubit[0].re, qubit[0].im), C(qubit[1].re, qubit[1].im)];
+          activeParamGate = name;
+          gateHistory.push(name);
+          logGate(name);
+        }
+      } else {
+        activeParamGate = null;
+        baseQubit = null;
+        gateHistory.push(name);
+        logGate(name);
+      }
+
+      let M;
+      if (['Rx', 'Ry', 'Rz', 'Rϕ'].includes(name)) {
+        const axis = name[1].toLowerCase();
+        M = getRot(axis, rotAngle);
+        qubit = mv2(M, baseQubit);
+      } else {
+        M = GATES[name];
+        qubit = mv2(M, qubit);
+      }
+
+      // Normalize
+      const n = Math.sqrt(cabs2(qubit[0]) + cabs2(qubit[1]));
+      qubit = [C(qubit[0].re / n, qubit[0].im / n), C(qubit[1].re / n, qubit[1].im / n)];
+
+      const noiseT = document.getElementById('noise-toggle');
+      if (noiseT && noiseT.checked) {
+        const nL = 0.05;
+        qubit[0] = C(qubit[0].re + (Math.random() - 0.5) * nL, qubit[0].im + (Math.random() - 0.5) * nL);
+        qubit[1] = C(qubit[1].re + (Math.random() - 0.5) * nL, qubit[1].im + (Math.random() - 0.5) * nL);
+        const nn = Math.sqrt(cabs2(qubit[0]) + cabs2(qubit[1]));
+        qubit = [C(qubit[0].re / nn, qubit[0].im / nn), C(qubit[1].re / nn, qubit[1].im / nn)];
+      }
+
+      updateBlochViz();
+      updateStateFormula();
+    }
+
+    function resetState() {
+      qubit = [C(1), C(0)];
+      gateHistory = [];
+      measureCount = { zero: 0, one: 0 };
+      activeParamGate = null;
+      baseQubit = null;
+      logGate('RESET');
+      updateBlochViz();
+      updateStateFormula();
+      document.getElementById('measure-results').innerHTML = '<div style="color:var(--dim);font-size:0.62rem">No measurements yet.</div>';
+    }
+
+    function setStatePlus() {
+      qubit = [C(1 / Math.SQRT2), C(1 / Math.SQRT2)];
+      logGate('SET |+⟩');
+      updateBlochViz(); updateStateFormula();
+    }
+    function setStateY() {
+      qubit = [C(1 / Math.SQRT2), C(0, 1 / Math.SQRT2)];
+      logGate('SET |i⟩');
+      updateBlochViz(); updateStateFormula();
+    }
+
+    function measureState() {
+      const p0 = cabs2(qubit[0]);
+      const result = Math.random() < p0 ? 0 : 1;
+      if (result === 0) { qubit = [C(1), C(0)]; measureCount.zero++; }
+      else { qubit = [C(0), C(1)]; measureCount.one++; }
+
+      const flash = document.getElementById('measure-flash');
+      flash.classList.add('active');
+      setTimeout(() => flash.classList.remove('active'), 200);
+
+      const total = measureCount.zero + measureCount.one;
+      document.getElementById('measure-results').innerHTML = `
+    <div class="state-line"><span class="state-key">Last result</span><span class="state-highlight">|${result}⟩</span></div>
+    <div class="state-line"><span class="state-key">|0⟩ count</span><span class="state-val">${measureCount.zero}</span></div>
+    <div class="state-line"><span class="state-key">|1⟩ count</span><span class="state-val">${measureCount.one}</span></div>
+    <div class="state-line"><span class="state-key">Freq |0⟩</span><span class="state-val">${(measureCount.zero / total * 100).toFixed(1)}%</span></div>
+  `;
+      logGate('MEASURE → |' + result + '⟩', result === 0 ? 'good' : 'warn');
+      updateBlochViz();
+      updateStateFormula();
+      drawHistogram();
+    }
+
+    function updateAngle(v) {
+      rotAngle = v / 100;
+      const frac = rotAngle / Math.PI;
+      document.getElementById('angle-val').textContent = frac.toFixed(2) + 'π';
+      if (activeParamGate) {
+        applyGate(activeParamGate);
+      }
+    }
+
+    function getBlochCoords() {
+      const alpha = qubit[0], beta = qubit[1];
+      const theta = 2 * Math.acos(Math.min(1, cabs(alpha)));
+      const phi = cphase(beta) - cphase(alpha);
+      return {
+        x: Math.sin(theta) * Math.cos(phi),
+        y: Math.sin(theta) * Math.sin(phi),
+        z: Math.cos(theta),
+        theta, phi
+      };
+    }
+
+    // ================================================================
+    //  BLOCH SPHERE CANVAS RENDERER
+    // ================================================================
+    const blochCanvas = document.getElementById('bloch-canvas');
+    const bctx = blochCanvas.getContext('2d');
+    let blochAngle = 0;
+
+    function drawBloch() {
+      const W = 340, H = 340, cx = 170, cy = 170, R = 130;
+      bctx.clearRect(0, 0, W, H);
+
+      // Background glow
+      const grad = bctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      grad.addColorStop(0, 'rgba(0,255,231,0.04)');
+      grad.addColorStop(0.7, 'rgba(0,20,60,0.2)');
+      grad.addColorStop(1, 'transparent');
+      bctx.fillStyle = grad; bctx.fillRect(0, 0, W, H);
+
+      const cos = Math.cos(blochAngle), sin = Math.sin(blochAngle);
+
+      // Project 3D->2D with rotation
+      function proj(x, y, z) {
+        const rx = x * cos - z * sin;
+        const rz = x * sin + z * cos;
+        return { sx: cx + rx * R, sy: cy - y * R, depth: rz };
+      }
+
+      // Draw meridians (longitude lines)
+      const nMer = 8;
+      for (let i = 0; i < nMer; i++) {
+        const phi = i * Math.PI / nMer;
+        bctx.beginPath();
+        let first = true;
+        for (let t = 0; t <= 64; t++) {
+          const th = t / 64 * Math.PI * 2;
+          const x = Math.sin(th) * Math.cos(phi);
+          const y = Math.cos(th);
+          const z = Math.sin(th) * Math.sin(phi);
+          const p = proj(x, y, z);
+          const alpha = p.depth > 0 ? 0.18 : 0.06;
+          if (first) { bctx.moveTo(p.sx, p.sy); first = false; }
+          else bctx.lineTo(p.sx, p.sy);
+        }
+        bctx.strokeStyle = `rgba(13,32,68,0.8)`; bctx.lineWidth = 0.8; bctx.stroke();
+      }
+
+      // Draw parallels (latitude lines)
+      const nPar = 6;
+      for (let i = 1; i < nPar; i++) {
+        const th = i * Math.PI / nPar;
+        const r = Math.sin(th), yy = Math.cos(th);
+        bctx.beginPath();
+        let first = true;
+        for (let j = 0; j <= 64; j++) {
+          const phi2 = j / 64 * Math.PI * 2;
+          const x = r * Math.cos(phi2), z = r * Math.sin(phi2);
+          const p = proj(x, yy, z);
+          if (first) { bctx.moveTo(p.sx, p.sy); first = false; }
+          else bctx.lineTo(p.sx, p.sy);
+        }
+        bctx.strokeStyle = 'rgba(13,32,68,0.6)'; bctx.lineWidth = 0.7; bctx.stroke();
+      }
+
+      // Equator highlight
+      bctx.beginPath();
+      for (let j = 0; j <= 128; j++) {
+        const phi2 = j / 128 * Math.PI * 2;
+        const p = proj(Math.cos(phi2), 0, Math.sin(phi2));
+        if (j === 0) bctx.moveTo(p.sx, p.sy); else bctx.lineTo(p.sx, p.sy);
+      }
+      bctx.strokeStyle = 'rgba(0,255,231,0.15)'; bctx.lineWidth = 1.2; bctx.stroke();
+
+      // Axes
+      function drawAxis(x1, y1, z1, x2, y2, z2, color, label, lx, ly, lz) {
+        const p1 = proj(x1, y1, z1), p2 = proj(x2, y2, z2);
+        bctx.beginPath(); bctx.moveTo(p1.sx, p1.sy); bctx.lineTo(p2.sx, p2.sy);
+        bctx.strokeStyle = color; bctx.lineWidth = 1.5; bctx.stroke();
+        if (label) {
+          const pl = proj(lx, ly, lz);
+          bctx.fillStyle = color; bctx.font = 'bold 11px Share Tech Mono';
+          bctx.fillText(label, pl.sx + 4, pl.sy);
+        }
+      }
+      drawAxis(-1.2, 0, 0, 1.2, 0, 0, 'rgba(255,79,139,0.5)', 'X', 1.25, 0, 0);
+      drawAxis(0, -1.2, 0, 0, 1.2, 0, 'rgba(0,255,231,0.5)', 'Y', 0, 1.25, 0);
+      drawAxis(0, 0, -1.2, 0, 0, 1.2, 'rgba(123,47,255,0.5)', 'Z', 0, 0, 1.3);
+
+      // Axis labels |0⟩ |1⟩
+      const pN = proj(0, 1, 0), pS = proj(0, -1, 0);
+      bctx.fillStyle = 'rgba(200,222,255,0.8)'; bctx.font = '12px Share Tech Mono';
+      bctx.fillText('|0⟩', pN.sx - 10, pN.sy - 8);
+      bctx.fillText('|1⟩', pS.sx - 10, pS.sy + 16);
+
+      // State vector
+      const bc = getBlochCoords();
+      const { x, y, z } = bc;
+      const pV = proj(x, y, z);
+      const pO = proj(0, 0, 0);
+
+      // Dashed projection lines
+      bctx.setLineDash([3, 4]);
+      bctx.beginPath(); bctx.moveTo(pV.sx, pV.sy); bctx.lineTo(cx + x * R * cos, cy);
+      bctx.strokeStyle = 'rgba(0,255,231,0.2)'; bctx.lineWidth = 1; bctx.stroke();
+      const pBase = proj(x, 0, z);
+      bctx.beginPath(); bctx.moveTo(pBase.sx, pBase.sy); bctx.lineTo(pV.sx, pV.sy);
+      bctx.stroke();
+      bctx.setLineDash([]);
+
+      // State vector arrow
+      bctx.beginPath(); bctx.moveTo(pO.sx, pO.sy); bctx.lineTo(pV.sx, pV.sy);
+      const vecGrad = bctx.createLinearGradient(pO.sx, pO.sy, pV.sx, pV.sy);
+      vecGrad.addColorStop(0, 'rgba(0,255,231,0.3)');
+      vecGrad.addColorStop(1, 'rgba(0,255,231,1)');
+      bctx.strokeStyle = vecGrad; bctx.lineWidth = 3; bctx.stroke();
+
+      // Arrowhead
+      const angle2 = Math.atan2(pV.sy - pO.sy, pV.sx - pO.sx);
+      bctx.beginPath();
+      bctx.moveTo(pV.sx, pV.sy);
+      bctx.lineTo(pV.sx - 12 * Math.cos(angle2 - 0.35), pV.sy - 12 * Math.sin(angle2 - 0.35));
+      bctx.lineTo(pV.sx - 12 * Math.cos(angle2 + 0.35), pV.sy - 12 * Math.sin(angle2 + 0.35));
+      bctx.closePath(); bctx.fillStyle = 'rgba(0,255,231,1)'; bctx.fill();
+
+      // State point glow
+      bctx.beginPath(); bctx.arc(pV.sx, pV.sy, 8, 0, Math.PI * 2);
+      const dotGrad = bctx.createRadialGradient(pV.sx, pV.sy, 0, pV.sx, pV.sy, 8);
+      dotGrad.addColorStop(0, 'rgba(0,255,231,1)');
+      dotGrad.addColorStop(1, 'rgba(0,255,231,0)');
+      bctx.fillStyle = dotGrad; bctx.fill();
+
+      blochAngle += 0.008;
+    }
+
+    function updateBlochViz() {
+      const p0 = cabs2(qubit[0]);
+      const p1 = cabs2(qubit[1]);
+      document.getElementById('prob0-bar').style.width = (p0 * 100) + '%';
+      document.getElementById('prob1-bar').style.width = (p1 * 100) + '%';
+      document.getElementById('prob0-val').textContent = (p0 * 100).toFixed(1) + '%';
+      document.getElementById('prob1-val').textContent = (p1 * 100).toFixed(1) + '%';
+      document.getElementById('p0-read').textContent = p0.toFixed(4);
+      document.getElementById('p1-read').textContent = p1.toFixed(4);
+
+      const fmt = (c) => `${c.re >= 0 ? '+' : '-'}${Math.abs(c.re).toFixed(3)} ${c.im >= 0 ? '+' : '-'}${Math.abs(c.im).toFixed(3)}i`;
+      document.getElementById('alpha-re').textContent = fmt(qubit[0]);
+      document.getElementById('beta-re').textContent = fmt(qubit[1]);
+
+      const bc = getBlochCoords();
+      document.getElementById('theta-read').textContent = bc.theta.toFixed(3) + ' rad';
+      document.getElementById('phi-read').textContent = bc.phi.toFixed(3) + ' rad';
+      document.getElementById('purity-read').textContent = '1.000';
+      document.getElementById('ex-read').textContent = bc.x.toFixed(3);
+      document.getElementById('ey-read').textContent = bc.y.toFixed(3);
+      document.getElementById('ez-read').textContent = bc.z.toFixed(3);
+    }
+
+    function updateStateFormula() {
+      const p0 = cabs2(qubit[0]), p1 = cabs2(qubit[1]);
+      const a0 = Math.sqrt(p0).toFixed(3), a1 = Math.sqrt(p1).toFixed(3);
+      const ph = cphase(qubit[1]).toFixed(2);
+      let f = `|ψ⟩ = ${a0}|0⟩ + e^(${ph}i)·${a1}|1⟩`;
+      if (p1 < 0.001) f = '|ψ⟩ = |0⟩';
+      else if (p0 < 0.001) f = '|ψ⟩ = |1⟩';
+      else if (Math.abs(p0 - 0.5) < 0.01 && Math.abs(cphase(qubit[1])) < 0.01) f = '|ψ⟩ = (|0⟩ + |1⟩)/√2 = |+⟩';
+      document.getElementById('state-formula').textContent = f;
+    }
+
+    function logGate(name, type = 'info') {
+      const log = document.getElementById('gate-log');
+      const t = new Date();
+      const ts = `${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">${ts}</span><span class="log-msg ${type}">Applied: ${name}</span>`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // Histogram
+    function drawHistogram() {
+      const canvas = document.getElementById('hist-canvas');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.offsetWidth || 300;
+      const ch = canvas.offsetHeight || 150;
+      canvas.width = cw * 2; canvas.height = ch * 2;
+      ctx.scale(2, 2);
+      const W = cw, H = ch;
+      ctx.clearRect(0, 0, W, H);
+      const total = measureCount.zero + measureCount.one || 1;
+      const bars = [{ label: '|0⟩', val: measureCount.zero / total, color: '#00ffe7' }, { label: '|1⟩', val: measureCount.one / total, color: '#7b2fff' }];
+      const bw = W / 3;
+      bars.forEach((b, i) => {
+        const bh = Math.max(0, b.val * (H - 20));
+        const x = i * bw + bw * 0.2, y = H - bh - 16;
+        if (bh > 0) {
+          const g = ctx.createLinearGradient(x, y, x, y + bh);
+          g.addColorStop(0, b.color + 'cc'); g.addColorStop(1, b.color + '44');
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = b.color + '22';
+        }
+        ctx.fillRect(x, y, bw * 0.6, bh);
+        ctx.fillStyle = b.color; ctx.font = '9px Share Tech Mono';
+        ctx.fillText(b.label, x + 6, Math.max(H - 4, 10));
+        ctx.fillText((b.val * 100).toFixed(0) + '%', x + 2, Math.max(y - 3, 8));
+      });
+    }
+
+    // Phase diagram
+    function drawPhase() {
+      const canvas = document.getElementById('phase-canvas');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.offsetWidth || 150, ch = canvas.offsetHeight || 150;
+      canvas.width = cw * 2; canvas.height = ch * 2;
+      ctx.scale(2, 2);
+      const W = cw, H = ch;
+      const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.4;
+      ctx.clearRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(13,32,68,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - r - 8, cy); ctx.lineTo(cx + r + 8, cy);
+      ctx.moveTo(cx, cy - r - 8); ctx.lineTo(cx, cy + r + 8);
+      ctx.strokeStyle = 'rgba(200,222,255,0.15)'; ctx.lineWidth = 0.8; ctx.stroke();
+
+      const ph0 = cphase(qubit[0]), ph1 = cphase(qubit[1]);
+      const a0 = cabs(qubit[0]) * r, a1 = cabs(qubit[1]) * r;
+      [[ph0, a0, '#00ffe7', 'α'], [ph1, a1, '#7b2fff', 'β']].forEach(([ph, a, col, lbl]) => {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + a * Math.cos(ph), cy - a * Math.sin(ph));
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + a * Math.cos(ph), cy - a * Math.sin(ph), 4, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = col; ctx.font = '9px Share Tech Mono';
+        ctx.fillText(lbl, cx + (a + 8) * Math.cos(ph), cy - (a + 8) * Math.sin(ph));
+      });
+    }
+
+    // Animation loop
+    function animate() {
+      drawBloch();
+
+      // Render teleportation effects if active and user is viewing Entanglement
+      const entTab = document.getElementById('tab-entangle');
+      if (entTab && typeof teleportState !== 'undefined' && teleportState.active && entTab.style.display !== 'none') {
+        drawEntangleViz(); // forces redraw to overlay particles
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ================================================================
+    //  CIRCUIT BUILDER
+    // ================================================================
+    let circuitGates = [];
+    let circuitQubits = 2;
+    let circuitStep = -1;
+
+    const matrices = {
+      H: [[C(1 / Math.SQRT2), C(1 / Math.SQRT2)], [C(1 / Math.SQRT2), C(-1 / Math.SQRT2)]],
+      X: [[C(0), C(1)], [C(1), C(0)]],
+      Y: [[C(0), C(0, -1)], [C(0, 1), C(0)]],
+      Z: [[C(1), C(0)], [C(0), C(-1)]],
+      S: [[C(1), C(0)], [C(0), C(0, 1)]],
+      T: [[C(1), C(0)], [C(0), C(Math.cos(Math.PI / 4), Math.sin(Math.PI / 4))]],
+      M: [[C(1), C(0)], [C(0), C(1)]],
+    };
+
+    const gateMatrixStr = {
+      H: '1/√2 [1  1]\n     [1 -1]',
+      X: '[0 1]\n[1 0]',
+      Y: '[ 0 -i]\n[ i  0]',
+      Z: '[1  0]\n[0 -1]',
+      S: '[1 0]\n[0 i]',
+      T: '[1   0  ]\n[0 e^iπ/4]',
+      CNOT: '[1 0 0 0]\n[0 1 0 0]\n[0 0 0 1]\n[0 0 1 0]',
+      SWAP: '[1 0 0 0]\n[0 0 1 0]\n[0 1 0 0]\n[0 0 0 1]',
+      CZ: '[1 0 0  0]\n[0 1 0  0]\n[0 0 1  0]\n[0 0 0 -1]',
+      Toff: 'CCNOT\n[8x8 Identity\n with bottom\n block X]',
+      M: 'Measurement\n{0,1}',
+    };
+
+    function addCircuitGate(name) {
+      const qubit = parseInt(document.getElementById('target-qubit-slider').value) || 0;
+      circuitGates.push({ name, qubit });
+      renderCircuit();
+      document.getElementById('gate-matrix').textContent = gateMatrixStr[name] || 'Custom gate';
+      circuitLog('Added gate: ' + name + ' on q' + qubit);
+    }
+
+    function setQubitCount(v) {
+      circuitQubits = parseInt(v);
+      document.getElementById('qubit-count-val').textContent = v;
+      const slider = document.getElementById('target-qubit-slider');
+      slider.max = v - 1;
+      slider.value = Math.min(slider.value, v - 1);
+      document.getElementById('target-qubit-val').textContent = slider.value;
+      renderCircuit();
+    }
+
+    function copyQASM() {
+      if (circuitGates.length === 0) return;
+      let qasm = 'OPENQASM 2.0;\ninclude "qelib1.inc";\n';
+      qasm += `qreg q[${circuitQubits}];\ncreg c[${circuitQubits}];\n`;
+      circuitGates.forEach(g => {
+        let n = g.name.toLowerCase();
+        if (n === 'toff') n = 'ccx';
+        if (n === 'cz') n = 'cz';
+        if (n === 'm') {
+          qasm += `measure q[${g.qubit}] -> c[${g.qubit}];\n`;
+          return;
+        }
+        if (['cnot', 'swap', 'cz', 'ccx'].includes(n)) {
+          const c = g.qubit;
+          if (n === 'cnot') qasm += `cx q[${c}], q[${c + 1}];\n`;
+          else if (n === 'swap') qasm += `swap q[${c}], q[${c + 1}];\n`;
+          else if (n === 'cz') qasm += `cz q[${c}], q[${c + 1}];\n`;
+          else if (n === 'ccx') qasm += `ccx q[${c}], q[${c + 1}], q[${c + 2}];\n`;
+        } else {
+          qasm += `${n} q[${g.qubit}];\n`;
+        }
+      });
+      navigator.clipboard.writeText(qasm);
+      circuitLog('Copied OpenQASM 2.0 to clipboard!', 'good');
+    }
+
+    function clearCircuit() {
+      circuitGates = [];
+      circuitStep = -1;
+      renderCircuit();
+      document.getElementById('circuit-state-box').innerHTML = '<div style="color:var(--dim);font-size:0.62rem">Build a circuit to see state output.</div>';
+      document.getElementById('gate-sequence').innerHTML = '<div style="color:var(--dim);font-size:0.62rem">No gates added yet.</div>';
+      circuitLog('Circuit cleared');
+    }
+
+    function loadPreset(name) {
+      clearCircuit();
+      if (name === 'bell') {
+        circuitQubits = 2;
+        document.getElementById('qubit-count').value = 2;
+        document.getElementById('qubit-count-val').textContent = 2;
+        circuitGates = [{ name: 'H', qubit: 0 }, { name: 'CNOT', qubit: 0 }];
+        circuitLog('Loaded Bell State preset');
+      } else if (name === 'ghz') {
+        circuitQubits = 3;
+        document.getElementById('qubit-count').value = 3;
+        document.getElementById('qubit-count-val').textContent = 3;
+        circuitGates = [{ name: 'H', qubit: 0 }, { name: 'CNOT', qubit: 0 }, { name: 'CNOT', qubit: 1 }];
+        circuitLog('Loaded GHZ State preset');
+      } else if (name === 'qft2') {
+        circuitQubits = 2;
+        circuitGates = [{ name: 'H', qubit: 0 }, { name: 'S', qubit: 0 }, { name: 'H', qubit: 1 }, { name: 'SWAP', qubit: 0 }];
+        circuitLog('Loaded QFT preset');
+      } else if (name === 'teleport') {
+        circuitQubits = 3;
+        circuitGates = [{ name: 'H', qubit: 1 }, { name: 'CNOT', qubit: 1, target: 2 }, { name: 'CNOT', qubit: 0, target: 1 }, { name: 'H', qubit: 0 }, { name: 'X', qubit: 2 }, { name: 'Z', qubit: 2 }];
+        circuitLog('Loaded Teleportation preset');
+      } else if (name === 'qec') {
+        circuitQubits = 3;
+        document.getElementById('qubit-count').value = 3;
+        document.getElementById('qubit-count-val').textContent = 3;
+        circuitGates = [
+          { name: 'H', qubit: 0 },
+          { name: 'CNOT', qubit: 0, target: 1 },
+          { name: 'CNOT', qubit: 0, target: 2 },
+          { name: 'X', qubit: 1 },
+          { name: 'CNOT', qubit: 0, target: 1 },
+          { name: 'CNOT', qubit: 0, target: 2 },
+          { name: 'Toff', qubit: 1, ctrl2: 2, target: 0 }
+        ];
+        circuitLog('Loaded QEC Bit Flip Code preset. (Error applied to q1!)');
+      }
+      renderCircuit();
+      runCircuit();
+    }
+
+    function renderCircuit() {
+      const svg = document.getElementById('circuit-svg');
+      const W = svg.clientWidth || 600;
+      const H = 180;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = '';
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const wireY = (q) => 30 + q * ((H - 30) / (Math.max(circuitQubits, 1)));
+      const startX = 60;
+      const gateW = 40, gateH = 30;
+      const gateSpacing = 52;
+
+      // Wires
+      for (let q = 0; q < circuitQubits; q++) {
+        const y = wireY(q);
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', 0); line.setAttribute('y1', y);
+        line.setAttribute('x2', W); line.setAttribute('y2', y);
+        line.setAttribute('stroke', '#0d2044'); line.setAttribute('stroke-width', '2');
+        svg.appendChild(line);
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', 4); t.setAttribute('y', y + 4);
+        t.setAttribute('fill', '#4a6a9a'); t.setAttribute('font-size', '11');
+        t.setAttribute('font-family', 'Share Tech Mono');
+        t.textContent = `q${q} |0⟩`;
+        svg.appendChild(t);
+      }
+
+      // Gates
+      circuitGates.forEach((g, i) => {
+        const x = startX + i * gateSpacing;
+        const q = g.qubit || 0;
+        const y = wireY(q);
+        const isActive = i === circuitStep;
+
+        const isTwoQ = ['CNOT', 'SWAP', 'CZ'].includes(g.name);
+        const isThreeQ = ['Toff', 'CCX'].includes(g.name);
+        let boxY = y;
+
+        if ((isTwoQ || isThreeQ) && circuitQubits > 1) {
+          const tgt = g.target !== undefined ? g.target : Math.min(q + 1, circuitQubits - 1);
+          const y2 = wireY(tgt);
+          boxY = y2; // Move main box to the target qubit
+
+          let c2 = g.ctrl2 !== undefined ? g.ctrl2 : Math.min(q + 2, circuitQubits - 1);
+          let maxY = isThreeQ ? Math.max(y, y2, wireY(c2)) : Math.max(y, y2);
+          let minY = isThreeQ ? Math.min(y, y2, wireY(c2)) : Math.min(y, y2);
+
+          const cline = document.createElementNS(ns, 'line');
+          cline.setAttribute('x1', x + gateW / 2); cline.setAttribute('y1', minY);
+          cline.setAttribute('x2', x + gateW / 2); cline.setAttribute('y2', maxY);
+          cline.setAttribute('stroke', isActive ? '#ff4f8b' : '#00ffe7');
+          cline.setAttribute('stroke-width', isActive ? '2.5' : '1.5');
+          if (isActive) cline.setAttribute('filter', 'drop-shadow(0 0 6px #ff4f8b)');
+          svg.appendChild(cline);
+
+          // Phase Kickback indicator (glowing dashed line moving from target to control)
+          if (isActive && (g.name === 'CNOT' || g.name === 'CZ')) {
+            const glowLine = document.createElementNS(ns, 'line');
+            glowLine.setAttribute('x1', x + gateW / 2); glowLine.setAttribute('y1', y2);
+            glowLine.setAttribute('x2', x + gateW / 2); glowLine.setAttribute('y2', y);
+            glowLine.setAttribute('stroke', '#ffd84a');
+            glowLine.setAttribute('stroke-width', '2.5');
+            glowLine.setAttribute('stroke-dasharray', '4 4');
+            glowLine.innerHTML = `<animate attributeName="stroke-dashoffset" from="8" to="0" dur="0.4s" repeatCount="indefinite" />`;
+            svg.appendChild(glowLine);
+
+            const pkText = document.createElementNS(ns, 'text');
+            pkText.setAttribute('x', x + gateW / 2 + 5); pkText.setAttribute('y', (y + y2) / 2);
+            pkText.setAttribute('fill', '#ffd84a'); pkText.setAttribute('font-size', '0.5rem');
+            pkText.setAttribute('font-family', 'Share Tech Mono');
+            pkText.textContent = "PHASE KICKBACK Glow";
+            svg.appendChild(pkText);
+          }
+
+          // Control dots
+          const cdot = document.createElementNS(ns, 'circle');
+          cdot.setAttribute('cx', x + gateW / 2); cdot.setAttribute('cy', y);
+          cdot.setAttribute('r', '5'); cdot.setAttribute('fill', isActive ? '#ff4f8b' : '#00ffe7');
+          svg.appendChild(cdot);
+
+          if (isThreeQ) {
+            const cdot2 = document.createElementNS(ns, 'circle');
+            cdot2.setAttribute('cx', x + gateW / 2); cdot2.setAttribute('cy', wireY(c2));
+            cdot2.setAttribute('r', '5'); cdot2.setAttribute('fill', isActive ? '#ff4f8b' : '#00ffe7');
+            svg.appendChild(cdot2);
+          }
+        }
+
+        // Gate box
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', x); rect.setAttribute('y', boxY - gateH / 2);
+        rect.setAttribute('width', gateW); rect.setAttribute('height', gateH);
+        rect.setAttribute('rx', '3');
+        rect.setAttribute('fill', isActive ? 'rgba(0,255,231,0.15)' : 'rgba(7,13,31,0.9)');
+        rect.setAttribute('stroke', isActive ? '#00ffe7' : '#0d2044');
+        rect.setAttribute('stroke-width', '1.5');
+        svg.appendChild(rect);
+
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', x + gateW / 2); txt.setAttribute('y', boxY + 4);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('fill', isActive ? '#00ffe7' : '#c8deff');
+        txt.setAttribute('font-size', '11'); txt.setAttribute('font-family', 'Share Tech Mono');
+        txt.textContent = g.name;
+        svg.appendChild(txt);
+      });
+
+      // Update gate sequence panel
+      const seqEl = document.getElementById('gate-sequence');
+      if (circuitGates.length === 0) {
+        seqEl.innerHTML = '<div style="color:var(--dim);font-size:0.62rem">No gates added yet.</div>';
+      } else {
+        seqEl.innerHTML = circuitGates.map((g, i) => `
+      <div class="log-entry">
+        <span class="log-time">[${i + 1}]</span>
+        <span class="log-msg">${g.name} on q${g.qubit || 0}</span>
+      </div>`).join('');
+      }
+    }
+
+    function runCircuit() {
+      if (circuitGates.length === 0) return;
+      // Simulate 2-qubit system for display
+      const dim = Math.pow(2, Math.min(circuitQubits, 3));
+      let state = new Array(dim).fill(null).map((_, i) => i === 0 ? C(1) : C(0));
+
+      circuitGates.forEach((g, gi) => {
+        circuitStep = gi;
+        renderCircuit();
+        // Apply gate (simplified 1-2 qubit simulation)
+        state = applyCircuitGate(state, g, circuitQubits);
+      });
+      circuitStep = -1;
+      renderCircuit();
+
+      // Show output
+      const probs = state.map(a => cabs2(a));
+      drawCircuitProbs(probs, circuitQubits);
+
+      const stateStr = state.map((a, i) => {
+        const bits = i.toString(2).padStart(circuitQubits, '0');
+        const p = cabs2(a);
+        if (p < 0.001) return '';
+        return `<div class="state-line"><span class="state-key">|${bits}⟩</span><span class="state-val">${Math.sqrt(p).toFixed(3)}</span></div>`;
+      }).filter(Boolean).join('');
+      document.getElementById('circuit-state-box').innerHTML = stateStr || '<div style="color:var(--dim)">Empty state</div>';
+      circuitLog('Circuit executed — ' + circuitGates.length + ' gates');
+    }
+
+    function applyCircuitGate(state, g, nq) {
+      const dim = state.length;
+      const newState = [...state];
+      // Simplified: apply Pauli/H to qubit index g.qubit
+      const q = g.qubit || 0;
+      if (q >= nq) return state;
+
+      if ((g.name === 'CNOT' || g.name === 'CZ' || g.name === 'Toff' || g.name === 'SWAP') && nq > 1) {
+        let tgt = g.target !== undefined ? g.target : Math.min(q + 1, nq - 1);
+        let ctrl2 = g.ctrl2 !== undefined ? g.ctrl2 : Math.min(q + 2, nq - 1);
+
+        for (let i = 0; i < dim; i++) {
+          const c1 = (i >> (nq - 1 - q)) & 1;
+          const c2 = g.name === 'Toff' ? ((i >> (nq - 1 - ctrl2)) & 1) : 1;
+
+          if (c1 && c2 && g.name !== 'SWAP') {
+            if (g.name === 'CZ') {
+              const tBit = (i >> (nq - 1 - tgt)) & 1;
+              if (tBit) newState[i] = C(-state[i].re, -state[i].im);
+            } else {
+              const flipped = i ^ (1 << (nq - 1 - tgt));
+              if (flipped < dim) { newState[i] = state[flipped]; newState[flipped] = state[i]; }
+            }
+          } else if (g.name === 'SWAP') {
+            // simplified classical bit swap for standard basis elements
+            const b1 = (i >> (nq - 1 - q)) & 1;
+            const b2 = (i >> (nq - 1 - tgt)) & 1;
+            let val = i;
+            if (b1 !== b2) val = i ^ (1 << (nq - 1 - q)) ^ (1 << (nq - 1 - tgt));
+            newState[i] = state[val];
+          } else {
+            // Retain base state assignment since flipped pairs handled together
+            if (!newState.hasOwnProperty(i)) newState[i] = state[i];
+          }
+        }
+
+        // Clean missing states
+        for (let i = 0; i < dim; i++) if (!newState[i]) newState[i] = state[i];
+        return newState;
+      }
+
+      const M = matrices[g.name] || matrices['H'];
+      for (let i = 0; i < dim; i++) {
+        const bit = (i >> (nq - 1 - q)) & 1;
+        if (bit === 0) {
+          const j = i | (1 << (nq - 1 - q));
+          if (j < dim) {
+            newState[i] = cadd(cmul(M[0][0], state[i]), cmul(M[0][1], state[j]));
+            newState[j] = cadd(cmul(M[1][0], state[i]), cmul(M[1][1], state[j]));
+          }
+        }
+      }
+
+      const noiseT = document.getElementById('noise-toggle');
+      if (noiseT && noiseT.checked) {
+        for (let i = 0; i < dim; i++) {
+          const nL = 0.05;
+          newState[i] = C(newState[i].re + (Math.random() - 0.5) * nL, newState[i].im + (Math.random() - 0.5) * nL);
+        }
+      }
+      return newState;
+    }
+
+    function drawCircuitProbs(probs, nq) {
+      const canvas = document.getElementById('circuit-prob-canvas');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.offsetWidth || 300, ch = canvas.offsetHeight || 150;
+      canvas.width = cw * 2; canvas.height = ch * 2;
+      ctx.scale(2, 2);
+      const W = cw, H = ch;
+      ctx.clearRect(0, 0, W, H);
+      const bw = W / probs.length;
+      const colors = ['#00ffe7', '#7b2fff', '#ff4f8b', '#ffd84a', '#00ffe7aa', '#7b2fffaa', '#ff4f8baa', '#ffd84aaa'];
+      probs.forEach((p, i) => {
+        const bh = Math.max(0, p * (H - 20));
+        const x = i * bw + 1, y = H - bh - 16;
+        ctx.fillStyle = colors[i % colors.length] + '66';
+        ctx.fillRect(x, y, bw - 2, bh);
+        ctx.strokeStyle = colors[i % colors.length];
+        ctx.strokeRect(x, y, bw - 2, bh);
+        const bits = i.toString(2).padStart(nq, '0');
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.font = '8px Share Tech Mono';
+        ctx.fillText('|' + bits + '⟩', x + 1, Math.max(H - 4, 10));
+        if (p > 0.01) ctx.fillText((p * 100).toFixed(0) + '%', x + 1, Math.max(y - 2, 8));
+      });
+    }
+
+    function stepCircuit() {
+      circuitStep = (circuitStep + 1) % Math.max(circuitGates.length, 1);
+      renderCircuit();
+    }
+
+    function circuitLog(msg) {
+      const log = document.getElementById('circuit-log');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">SIM</span><span class="log-msg info">${msg}</span>`;
+      log.appendChild(entry); log.scrollTop = log.scrollHeight;
+    }
+
+    // ================================================================
+    //  ALGORITHMS
+    // ================================================================
+    let currentAlgo = 'deutsch';
+    let algoStep = 0;
+    let oracleType = 'constant';
+    let algoRunning = false;
+
+    const algoStepsData = {
+      deutsch: [
+        { name: 'Initialize', desc: 'Prepare qubits: n query qubits |0⟩^n, one ancilla |1⟩' },
+        { name: 'Apply H⊗(n+1)', desc: 'Hadamard on all qubits — creates uniform superposition' },
+        { name: 'Query Oracle Uf', desc: 'Oracle encodes f: |x⟩|y⟩ → |x⟩|y⊕f(x)⟩' },
+        { name: 'Apply H⊗n', desc: 'Hadamard on query register — interference' },
+        { name: 'Measure', desc: 'Measure query register. All zeros → constant. Else → balanced.' },
+      ],
+      grover: [
+        { name: 'Initialize', desc: 'Prepare uniform superposition: H^n|0⟩^n' },
+        { name: 'Oracle Oₛ', desc: 'Phase oracle marks solution: |s⟩ → -|s⟩' },
+        { name: 'Diffusion', desc: 'Grover diffusion: 2|ψ⟩⟨ψ|-I, amplifies marked amplitude' },
+        { name: 'Iterate √N', desc: 'Repeat oracle+diffusion ⌊π/4·√N⌋ times' },
+        { name: 'Measure', desc: 'Measure — finds solution with probability ~1' },
+      ],
+      bernstein: [
+        { name: 'Initialize', desc: 'Prepare |0⟩^n|1⟩, apply H to all qubits' },
+        { name: 'Oracle Query', desc: 'Single oracle call: |x⟩ → (-1)^(s·x)|x⟩' },
+        { name: 'Apply H⊗n', desc: 'Hadamard on query register — reveals s directly' },
+        { name: 'Measure', desc: 'Readout is exactly s in one query vs n classical' },
+      ],
+      simon: [
+        { name: 'Superposition', desc: 'H^n on first register: uniform superposition' },
+        { name: 'Apply Oracle', desc: 'f(x)=f(x⊕s): |x⟩|0⟩ → |x⟩|f(x)⟩' },
+        { name: 'Measure 2nd Reg', desc: 'Collapses 1st register to x₀+{0,s}' },
+        { name: 'Apply H^n', desc: '1st register → uniform over {y: y·s=0}' },
+        { name: 'Classical Post', desc: 'Solve linear system over GF(2) to find s' },
+      ],
+      qft: [
+        { name: 'Initialize', desc: 'Prepare input state' },
+        { name: 'Hadamard', desc: 'Apply H gate to most significant qubit' },
+        { name: 'Controlled Rotations', desc: 'Apply CRk phases conditioned on lower qubits' },
+        { name: 'Repeat', desc: 'Repeat H and CRk for all remaining qubits' },
+        { name: 'Swap', desc: 'Swap qubits to reverse order, yielding the Fourier state' },
+      ]
+    };
+
+    const algoComplexity = {
+      deutsch: { classical: 'O(2ⁿ⁺¹)', quantum: 'O(1)', speedup: 'Exponential' },
+      grover: { classical: 'O(N)', quantum: 'O(√N)', speedup: 'Quadratic' },
+      bernstein: { classical: 'O(n)', quantum: 'O(1)', speedup: 'Linear' },
+      simon: { classical: 'O(2ⁿ/²)', quantum: 'O(n)', speedup: 'Exponential' },
+      qft: { classical: 'O(N log N)', quantum: 'O(n²)', speedup: 'Exponential' },
+    };
+
+    function updateGroverMax() {
+      const n = parseInt(document.getElementById('algo-n').value) || 3;
+      const N = Math.pow(2, n);
+      const slider = document.getElementById('grover-iter');
+      if (slider) {
+        slider.max = Math.floor(N);
+        slider.value = 0;
+        document.getElementById('grover-iter-val').textContent = '0';
+      }
+    }
+
+    function selectAlgo(name) {
+      currentAlgo = name;
+      algoStep = 0;
+      document.querySelectorAll('.algo-card').forEach(c => c.classList.remove('selected'));
+      const idMap = { deutsch: 'algo-deutz', grover: 'algo-grover', bernstein: 'algo-bernstein', simon: 'algo-simon', qft: 'algo-qft' };
+      document.getElementById(idMap[name]).classList.add('selected');
+      const titles = { deutsch: 'DEUTSCH-JOZSA ALGORITHM', grover: "GROVER'S SEARCH ALGORITHM", bernstein: 'BERNSTEIN-VAZIRANI', simon: "SIMON'S ALGORITHM", qft: 'QUANTUM FOURIER TRANSFORM' };
+      document.getElementById('algo-title').textContent = titles[name];
+      const c = algoComplexity[name];
+      document.getElementById('c-classical').textContent = c.classical;
+      document.getElementById('c-quantum').textContent = c.quantum;
+      document.getElementById('c-speedup').textContent = c.speedup;
+
+      const groverGroup = document.getElementById('grover-iter-group');
+      if (groverGroup) {
+        if (name === 'grover') {
+          groverGroup.style.display = 'block';
+          updateGroverMax();
+        } else {
+          groverGroup.style.display = 'none';
+        }
+      }
+
+      renderAlgoSteps();
+      renderAlgoCircuit();
+      updateAlgoViz();
+    }
+
+    function renderAlgoSteps() {
+      const steps = algoStepsData[currentAlgo];
+      const container = document.getElementById('algo-steps');
+      container.innerHTML = steps.map((s, i) => `
+    <div class="algo-step ${i < algoStep ? 'done' : i === algoStep ? 'active' : ''}">
+      <div class="step-num">[${i + 1}]</div>
+      <div class="step-info">
+        <div class="step-name">${s.name}</div>
+        <div class="step-desc">${s.desc}</div>
+      </div>
+    </div>`).join('');
+    }
+
+    function renderAlgoCircuit() {
+      const svg = document.getElementById('algo-circuit-svg');
+      const W = svg.clientWidth || 400, H = 180;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = '';
+      const ns = 'http://www.w3.org/2000/svg';
+      const n = parseInt(document.getElementById('algo-n').value) || 3;
+
+      const circuits = {
+        deutsch: ['H⊗n+1', 'Uf', 'H⊗n', 'Measure'],
+        grover: ['H^n', 'Oracle', 'Diffuse', 'Oracle', 'Diffuse', 'Measure'],
+        bernstein: ['H⊗n+1', 'Uf', 'H⊗n', 'Measure'],
+        simon: ['H^n', 'Oracle', 'Measure', 'H^n', 'Classic'],
+        qft: ['H', 'CRk', '...', 'SWAP', 'Output'],
+      };
+      const gatesArr = circuits[currentAlgo] || ['H', 'Oracle', 'Measure'];
+
+      const rows = n < 3 ? n : 3;
+      const wY = (i) => 20 + i * (H - 40) / Math.max(rows, 1);
+
+      for (let i = 0; i < rows; i++) {
+        const y = wY(i);
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', 50); line.setAttribute('y1', y);
+        line.setAttribute('x2', W - 10); line.setAttribute('y2', y);
+        line.setAttribute('stroke', '#0d2044'); line.setAttribute('stroke-width', '1.5');
+        svg.appendChild(line);
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', 4); t.setAttribute('y', y + 4);
+        t.setAttribute('fill', '#4a6a9a'); t.setAttribute('font-size', '10');
+        t.setAttribute('font-family', 'Share Tech Mono');
+        t.textContent = `q${i}`;
+        svg.appendChild(t);
+      }
+
+      const startX = 55, spacing = (W - 65) / gatesArr.length;
+      gatesArr.forEach((g, i) => {
+        const x = startX + i * spacing;
+        const isActive = i < algoStep;
+        const isCurrentStep = i === algoStep - 1;
+        for (let r = 0; r < rows; r++) {
+          const y = wY(r);
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', x); rect.setAttribute('y', y - 12);
+          rect.setAttribute('width', Math.min(spacing - 4, 52)); rect.setAttribute('height', 24);
+          rect.setAttribute('rx', '2');
+          rect.setAttribute('fill', isCurrentStep ? 'rgba(0,255,231,0.15)' : isActive ? 'rgba(7,13,31,0.7)' : 'rgba(7,13,31,0.4)');
+          rect.setAttribute('stroke', isCurrentStep ? '#00ffe7' : isActive ? 'rgba(0,255,231,0.4)' : '#0d2044');
+          rect.setAttribute('stroke-width', '1');
+          svg.appendChild(rect);
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', x + Math.min(spacing - 4, 52) / 2); txt.setAttribute('y', y + 4);
+          txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('font-size', '8');
+          txt.setAttribute('font-family', 'Share Tech Mono');
+          txt.setAttribute('fill', isCurrentStep ? '#00ffe7' : isActive ? 'rgba(0,255,231,0.7)' : '#4a6a9a');
+          txt.textContent = g;
+          svg.appendChild(txt);
+        }
+      });
+    }
+
+    function updateAlgoViz() {
+      renderAlgoSteps();
+      renderAlgoCircuit();
+      drawAlgoAmplitudes();
+      drawComplexityChart();
+    }
+
+    function drawAlgoAmplitudes() {
+      const canvas = document.getElementById('algo-amplitude-canvas');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.offsetWidth || 400, ch = canvas.offsetHeight || 180;
+      canvas.width = cw * 2; canvas.height = ch * 2;
+      ctx.scale(2, 2);
+      const W = cw, H = ch;
+      ctx.clearRect(0, 0, W, H);
+      const n = parseInt(document.getElementById('algo-n').value) || 3;
+      const N = Math.pow(2, n);
+
+      let amps;
+      const step = algoStep;
+      const steps = algoStepsData[currentAlgo].length;
+
+      if (currentAlgo === 'grover') {
+        amps = new Array(N).fill(0);
+        const target = Math.floor(N / 2);
+
+        const slider = document.getElementById('grover-iter');
+        let iter = slider ? parseInt(slider.value) || 0 : 0;
+
+        // Exact amplitude formulation:
+        const th = Math.asin(1 / Math.sqrt(N));
+        const angle = (2 * iter + 1) * th;
+
+        for (let i = 0; i < N; i++) {
+          if (i === target) amps[i] = Math.sin(angle);
+          else amps[i] = Math.cos(angle) / Math.sqrt(N - 1);
+        }
+      } else if (currentAlgo === 'deutsch') {
+        amps = new Array(N).fill(step === 0 ? 0 : 1 / Math.sqrt(N));
+        if (step === 0) amps[0] = 1;
+        else if (step >= 4) {
+          if (oracleType === 'constant') amps = new Array(N).fill(0).map((_, i) => i === 0 ? 1 : 0);
+          else { const s = Math.floor(N / 2); amps = new Array(N).fill(0); amps[s] = 1; }
+        }
+      } else if (currentAlgo === 'qft') {
+        amps = new Array(N).fill(1 / Math.sqrt(N));
+        if (step === 0) { amps = new Array(N).fill(0); amps[1] = 1; } // start with |1⟩
+      } else {
+        amps = new Array(N).fill(1 / Math.sqrt(N));
+        if (step === 0) amps = new Array(N).fill(0).map((_, i) => i === 0 ? 1 : 0);
+      }
+
+      const maxA = Math.max(...amps.map(Math.abs), 0.01);
+      const bw = W / N;
+      const mid = H / 2;
+      const scale = (H / 2 - 20) / maxA;
+
+      ctx.strokeStyle = 'rgba(200,222,255,0.1)'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+      amps.forEach((a, i) => {
+        const x = i * bw + 1, h = a * scale;
+        const col = a > 0 ? '#00ffe7' : '#ff4f8b';
+        ctx.fillStyle = col + '44';
+        ctx.fillRect(x, a > 0 ? mid - h : mid, bw - 2, Math.abs(h));
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.strokeRect(x, a > 0 ? mid - h : mid, bw - 2, Math.abs(h));
+        if (N <= 16) {
+          ctx.fillStyle = 'rgba(200,222,255,0.5)'; ctx.font = '7px Share Tech Mono';
+          ctx.fillText(i.toString(2).padStart(n, '0'), x, H - 2);
+        }
+      });
+
+      ctx.fillStyle = 'rgba(200,222,255,0.5)'; ctx.font = '9px Share Tech Mono';
+      ctx.fillText('Amplitude distribution — N=' + N + ' states', 8, 12);
+    }
+
+    function drawComplexityChart() {
+      const canvas = document.getElementById('complexity-canvas');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.offsetWidth || 300, ch = canvas.offsetHeight || 150;
+      canvas.width = cw * 2; canvas.height = ch * 2;
+      ctx.scale(2, 2);
+      const W = cw, H = ch;
+      ctx.clearRect(0, 0, W, H);
+      const maxN = 8;
+      const data = {
+        deutsch: { c: n => Math.pow(2, n + 1), q: n => 1 },
+        grover: { c: n => Math.pow(2, n), q: n => Math.round(Math.PI / 4 * Math.sqrt(Math.pow(2, n))) },
+        bernstein: { c: n => n, q: n => 1 },
+        simon: { c: n => Math.pow(2, n / 2), q: n => n },
+        qft: { c: n => n * Math.pow(2, n), q: n => n * n },
+      }[currentAlgo];
+
+      const vals = [...Array(maxN)].map((_, i) => ({ n: i + 1, c: data.c(i + 1), q: data.q(i + 1) }));
+      const maxV = Math.max(...vals.map(v => Math.max(v.c, v.q)), 1);
+
+      const pad = 20, ph = H - pad * 2, pw = W - pad * 2;
+      ctx.strokeStyle = 'rgba(200,222,255,0.1)'; ctx.lineWidth = 0.5;
+      [0.25, 0.5, 0.75, 1].forEach(f => {
+        ctx.beginPath(); ctx.moveTo(pad, pad + ph * (1 - f)); ctx.lineTo(pad + pw, pad + ph * (1 - f)); ctx.stroke();
+      });
+
+      ['c', 'q'].forEach((key, ki) => {
+        const col = ki === 0 ? '#ff4f8b' : '#00ffe7';
+        ctx.beginPath();
+        vals.forEach((v, i) => {
+          const x = pad + (i / (maxN - 1)) * pw;
+          const y = pad + ph * (1 - v[key] / maxV);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = col; ctx.font = '8px Share Tech Mono';
+        const last = vals[vals.length - 1];
+        ctx.fillText(key === 'c' ? 'Classical' : 'Quantum', pad + pw - 55, pad + ph * (1 - last[key] / maxV) - 4);
+      });
+
+      ctx.fillStyle = 'rgba(200,222,255,0.4)'; ctx.font = '8px Share Tech Mono';
+      vals.forEach((v, i) => {
+        const x = pad + (i / (maxN - 1)) * pw;
+        ctx.fillText(v.n, x - 3, H - 4);
+      });
+      ctx.fillText('n (qubits)', W / 2 - 15, H - 1);
+    }
+
+    function runAlgorithm() {
+      algoStep = 0; algoRunning = true;
+      const steps = algoStepsData[currentAlgo].length;
+      const log = document.getElementById('algo-log');
+      log.innerHTML = '';
+
+      function tick() {
+        if (algoStep >= steps) {
+          algoRunning = false;
+          showAlgoResult();
+          return;
+        }
+        algoStep++;
+
+        if (currentAlgo === 'grover') {
+          const slider = document.getElementById('grover-iter');
+          if (slider) {
+            if (algoStep <= 1) slider.value = 0;
+            else if (algoStep >= 4) {
+              const N = Math.pow(2, parseInt(document.getElementById('algo-n').value) || 3);
+              slider.value = Math.min(Math.floor(Math.PI / 4 * Math.sqrt(N)), slider.max);
+            }
+            document.getElementById('grover-iter-val').textContent = slider.value;
+          }
+        }
+
+        renderAlgoSteps();
+        renderAlgoCircuit();
+        drawAlgoAmplitudes();
+        const s = algoStepsData[currentAlgo][algoStep - 1];
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `<span class="log-time">[${algoStep}]</span><span class="log-msg info">${s.name}: ${s.desc}</span>`;
+        log.appendChild(entry); log.scrollTop = log.scrollHeight;
+        setTimeout(tick, 800);
+      }
+      tick();
+    }
+
+    function stepAlgorithm() {
+      const steps = algoStepsData[currentAlgo].length;
+      if (algoStep < steps) {
+        algoStep++;
+        if (currentAlgo === 'grover') {
+          const slider = document.getElementById('grover-iter');
+          if (slider) {
+            if (algoStep <= 1) slider.value = 0;
+            else if (algoStep >= 4) {
+              const N = Math.pow(2, parseInt(document.getElementById('algo-n').value) || 3);
+              slider.value = Math.min(Math.floor(Math.PI / 4 * Math.sqrt(N)), slider.max);
+            }
+            document.getElementById('grover-iter-val').textContent = slider.value;
+          }
+        }
+        updateAlgoViz();
+      }
+    }
+    function resetAlgorithm() { algoStep = 0; updateAlgoViz(); document.getElementById('algo-result-box').innerHTML = '<div style="color:var(--dim);font-size:0.62rem">Run the algorithm to see results.</div>'; }
+    function setOracle(type) {
+      oracleType = type;
+      document.getElementById('oracle-const').style.borderColor = type === 'constant' ? 'var(--accent)' : 'var(--border)';
+      document.getElementById('oracle-const').style.color = type === 'constant' ? 'var(--accent)' : 'var(--text)';
+      document.getElementById('oracle-bal').style.borderColor = type === 'balanced' ? 'var(--accent)' : 'var(--border)';
+      document.getElementById('oracle-bal').style.color = type === 'balanced' ? 'var(--accent)' : 'var(--text)';
+    }
+
+    function showAlgoResult() {
+      const results = {
+        deutsch: oracleType === 'constant' ?
+          '<div class="state-line"><span class="state-key">Result</span><span class="state-highlight">CONSTANT</span></div><div class="state-line"><span class="state-key">Output</span><span class="state-val">|0...0⟩ measured</span></div><div class="state-line"><span class="state-key">Queries</span><span class="state-val">1 (quantum)</span></div>' :
+          '<div class="state-line"><span class="state-key">Result</span><span class="state-highlight">BALANCED</span></div><div class="state-line"><span class="state-key">Output</span><span class="state-val">|s⟩≠|0⟩ measured</span></div><div class="state-line"><span class="state-key">Queries</span><span class="state-val">1 (quantum)</span></div>',
+        grover: '<div class="state-line"><span class="state-key">Target found</span><span class="state-highlight">YES</span></div><div class="state-line"><span class="state-key">Success prob</span><span class="state-val">~100%</span></div>',
+        bernstein: '<div class="state-line"><span class="state-key">Hidden string s</span><span class="state-highlight">Found in 1 query</span></div>',
+        simon: '<div class="state-line"><span class="state-key">Period s</span><span class="state-highlight">Found exponentially faster</span></div>',
+        qft: '<div class="state-line"><span class="state-key">Transformed State</span><span class="state-highlight">Momentum Basis</span></div><div class="state-line"><span class="state-key">Distribution</span><span class="state-val">Uniform magnitude, varying phase</span></div>',
+      };
+      document.getElementById('algo-result-box').innerHTML = '<div class="state-box">' + results[currentAlgo] + '</div>';
+      document.getElementById('status-text').textContent = 'ALGORITHM COMPLETE';
+    }
+
+    // ================================================================
+    //  ENTANGLEMENT
+    // ================================================================
+    let bellState = 'phi+';
+    let twoQState = [[C(1 / Math.SQRT2), C(0)], [C(0), C(0)], [C(0), C(0)], [C(1 / Math.SQRT2), C(0)]]; // phi+
+
+    const bellStates = {
+      'phi+': { amps: [C(1 / Math.SQRT2), C(0), C(0), C(1 / Math.SQRT2)], formula: '|Φ⁺⟩ = (|00⟩ + |11⟩)/√2', zz: 1, xx: 1, yy: -1 },
+      'phi-': { amps: [C(1 / Math.SQRT2), C(0), C(0), C(-1 / Math.SQRT2)], formula: '|Φ⁻⟩ = (|00⟩ - |11⟩)/√2', zz: 1, xx: -1, yy: 1 },
+      'psi+': { amps: [C(0), C(1 / Math.SQRT2), C(1 / Math.SQRT2), C(0)], formula: '|Ψ⁺⟩ = (|01⟩ + |10⟩)/√2', zz: -1, xx: 1, yy: 1 },
+      'psi-': { amps: [C(0), C(1 / Math.SQRT2), C(-1 / Math.SQRT2), C(0)], formula: '|Ψ⁻⟩ = (|01⟩ - |10⟩)/√2', zz: -1, xx: -1, yy: -1 },
+    };
+
+    function setBellState(name) {
+      bellState = name;
+      const bs = bellStates[name];
+      document.getElementById('bell-formula').textContent = bs.formula;
+      document.getElementById('amp00').textContent = bs.amps[0].re.toFixed(3);
+      document.getElementById('amp01').textContent = bs.amps[1].re.toFixed(3);
+      document.getElementById('amp10').textContent = bs.amps[2].re.toFixed(3);
+      document.getElementById('amp11').textContent = bs.amps[3].re.toFixed(3);
+      document.getElementById('zz-corr').textContent = bs.zz.toFixed(3);
+      document.getElementById('xx-corr').textContent = bs.xx.toFixed(3);
+      document.getElementById('yy-corr').textContent = bs.yy.toFixed(3);
+      document.getElementById('concurrence').textContent = '1.000';
+      document.getElementById('is-entangled').textContent = 'YES';
+      document.getElementById('vn-entropy').textContent = '1.000 bit';
+      protocolLog('Bell state set: ' + bs.formula, 'info');
+      drawEntangleViz();
+      drawDensityMatrix();
+      drawCorrHistogram();
+    }
+
+    function runProtocol(name) {
+      const explains = {
+        teleport: 'Quantum teleportation: Alice sends unknown |ψ⟩ to Bob using one ebit + 2 classical bits. State is teleported perfectly without cloning.',
+        superdense: 'Superdense coding: Bob encodes 2 classical bits into 1 qubit by applying {I,X,Z,XZ} to his half of Bell pair. Alice decodes by CNOT+H.',
+        epr: 'EPR correlation: Measuring entangled particles shows perfect correlations. CHSH inequality is violated (S>2), proving quantum non-locality.',
+        bb84: 'BB84 Protocol: Quantum Key Distribution. Alice sends randomly polarized photons (+ or ×). Bob measures in random bases. They publicly compare bases; matching bases form the secret key. Eavesdropping is detected via error rate!'
+      };
+      document.getElementById('protocol-explain').textContent = explains[name];
+
+      const steps = {
+        teleport: ['Create Bell pair (H+CNOT)', 'Alice applies CNOT, H to her qubits', 'Alice measures 2 classical bits', 'Send classical bits to Bob', 'Bob applies corrections', '|ψ⟩ received by Bob ✓'],
+        superdense: ['Share Bell pair |Φ⁺⟩', 'Bob encodes message (00→I, 01→X, 10→Z, 11→XZ)', 'Bob sends qubit to Alice', 'Alice applies CNOT+H', 'Measure both qubits', '2 bits decoded from 1 qubit ✓'],
+        epr: ['Create Bell state |Φ⁺⟩', 'Set measurement angles θ_A, θ_B', 'Measure both qubits', 'Compute correlations E(a,b)', 'Compute CHSH S=E(a,b)-E(a,b\')+E(a\',b)+E(a\',b\')', 'Verify S≤2 violated → entanglement proven ✓'],
+        bb84: ['Alice generates random bits & bases (+ or ×)', 'Alice sends encoded qubits to Bob', 'Bob measures in locally random bases', 'Publicly compare bases over unsecure channel', 'Discard mismatches (Sifting)', 'Secret key successfully generated ! ✓'],
+      }[name];
+
+      const log = document.getElementById('protocol-log');
+      log.innerHTML = '';
+      steps.forEach((s, i) => {
+        setTimeout(() => {
+          const entry = document.createElement('div');
+          entry.className = 'log-entry';
+          entry.innerHTML = `<span class="log-time">[${i + 1}]</span><span class="log-msg ${i === steps.length - 1 ? 'good' : 'info'}">${s}</span>`;
+          log.appendChild(entry); log.scrollTop = log.scrollHeight;
+
+          if (name === 'teleport' && i === 3) {
+            teleportState = { active: true, start: Date.now() };
+          }
+          if (name === 'teleport' && i === steps.length - 1) {
+            setTimeout(() => { teleportState.active = false; drawEntangleViz(); }, 1500);
+          }
+        }, i * 800); // 800ms delays to let visual particle stream catch up
+      });
+      document.getElementById('entangle-title').textContent = name.toUpperCase() + ' PROTOCOL';
+    }
+
+    function updateEPR() {
+      const a = parseInt(document.getElementById('angle-a').value);
+      const b = parseInt(document.getElementById('angle-b').value);
+      document.getElementById('angle-a-val').textContent = a + '°';
+      document.getElementById('angle-b-val').textContent = b + '°';
+      // CHSH: E(a,b)=-cos(a-b) for singlet, compute S
+      const aR = a * Math.PI / 180, bR = b * Math.PI / 180;
+      const a2 = (a + 45) * Math.PI / 180, b2 = (b + 45) * Math.PI / 180;
+      const Eab = -Math.cos(aR - bR), Eab2 = -Math.cos(aR - b2);
+      const Ea2b = -Math.cos(a2 - bR), Ea2b2 = -Math.cos(a2 - b2);
+      const S = Math.abs(Eab - Eab2 + Ea2b + Ea2b2);
+      document.getElementById('chsh-val').textContent = S.toFixed(3) + (S > 2 ? ' ⚡VIOLATION' : '');
+      drawCorrHistogram();
+    }
+
+    function drawEntangleViz() {
+      const canvas = document.getElementById('entangle-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * 2 || 600; canvas.height = canvas.offsetHeight * 2 || 520;
+      ctx.scale(2, 2);
+      const W = canvas.width / 2, H = canvas.height / 2;
+      ctx.clearRect(0, 0, W, H);
+      const bs = bellStates[bellState];
+      const probs = bs.amps.map(cabs2);
+      const labels = ['|00⟩', '|01⟩', '|10⟩', '|11⟩'];
+      const colors = ['#00ffe7', '#7b2fff', '#ff4f8b', '#ffd84a'];
+
+      // Draw as circular plot
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3;
+      const total = probs.reduce((a, b) => a + b, 0) || 1;
+      let startAngle = -Math.PI / 2;
+      probs.forEach((p, i) => {
+        if (p < 0.001) return;
+        const sweep = p / total * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, startAngle, startAngle + sweep);
+        ctx.closePath();
+        ctx.fillStyle = colors[i] + '55'; ctx.fill();
+        ctx.strokeStyle = colors[i]; ctx.lineWidth = 2; ctx.stroke();
+        // Label
+        const mid = startAngle + sweep / 2;
+        const lx = cx + (R + 25) * Math.cos(mid), ly = cy + (R + 25) * Math.sin(mid);
+        ctx.fillStyle = colors[i]; ctx.font = 'bold 10px Share Tech Mono';
+        ctx.textAlign = 'center'; ctx.fillText(labels[i], lx, ly);
+        ctx.fillText((p * 100).toFixed(0) + '%', lx, ly + 12);
+        startAngle += sweep;
+      });
+
+      // Center label
+      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,222,255,0.8)';
+      ctx.font = 'bold 11px Orbitron, monospace'; ctx.fillText(bellState.toUpperCase(), cx, cy - 4);
+      ctx.font = '9px Share Tech Mono'; ctx.fillStyle = 'var(--dim,#4a6a9a)';
+      ctx.fillText('Bell State', cx, cy + 10);
+      ctx.textAlign = 'left';
+
+      // Entanglement lines
+      const p = [W * 0.2, W * 0.8];
+      [[0, 0.5], [1, 0.5]].forEach(([xi, yi], k) => {
+        const x = p[k], y = H * yi;
+        ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,255,231,0.1)'; ctx.fill();
+        ctx.strokeStyle = '#00ffe7'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#00ffe7'; ctx.font = '9px Share Tech Mono'; ctx.textAlign = 'center';
+        ctx.fillText(k === 0 ? 'Alice' : 'Bob', x, y + 4);
+        ctx.textAlign = 'left';
+      });
+      // Wavy entanglement line
+      ctx.beginPath();
+      for (let t = 0; t <= 100; t++) {
+        const fx = p[0] + 20 + (p[1] - p[0] - 40) * t / 100;
+        const fy = H * 0.5 + Math.sin(t / 5) * 6;
+        if (t === 0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
+      }
+      ctx.strokeStyle = 'rgba(0,255,231,0.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // Teleportation particle stream
+      if (typeof teleportState !== 'undefined' && teleportState.active) {
+        const t = (Date.now() - teleportState.start) / 1500;
+        if (t < 1) {
+          for (let i = 0; i < 6; i++) {
+            const pt = (t + i * 0.15) % 1;
+            const px = p[0] + 20 + (p[1] - p[0] - 40) * pt;
+            const py = H * 0.5 + Math.sin(pt * Math.PI * 6) * 12;
+            ctx.beginPath();
+            ctx.arc(px, py, 3 + Math.random() * 2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 216, 74, ${1 - pt})`; // Gold gradient fade
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#ffd84a';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+      }
+    }
+
+    function drawDensityMatrix() {
+      const canvas = document.getElementById('density-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * 2 || 300; canvas.height = canvas.offsetHeight * 2 || 240;
+      ctx.scale(2, 2);
+      const W = canvas.width / 2, H = canvas.height / 2;
+      ctx.clearRect(0, 0, W, H);
+      const bs = bellStates[bellState];
+      const amps = bs.amps;
+      const n = 4;
+
+      // Isometric logic
+      const cx = W / 2, cy = H / 2 + 10;
+      const bw = 16, dx = bw * 1.732 / 2, dy = bw * 0.5;
+      const maxH = 40;
+
+      const blocks = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const rho = cmul(amps[i], cconj(amps[j]));
+          blocks.push({ i, j, re: rho.re, im: rho.im, mag: cabs(rho) });
+        }
+      }
+      blocks.sort((a, b) => (b.i + b.j) - (a.i + a.j));
+
+      ctx.strokeStyle = 'rgba(200,222,255,0.1)';
+      ctx.lineWidth = 0.5;
+
+      blocks.forEach(bk => {
+        const { i, j, re, im, mag } = bk;
+        const isoX = cx + (i - j) * dx;
+        const isoY = cy + (i + j - 3) * dy;
+        const h = mag * maxH;
+        if (h < 1) return;
+
+        const colorPhase = Math.floor((cphase(C(re, im)) + Math.PI) / (2 * Math.PI) * 360);
+        const hue = isNaN(colorPhase) ? 180 : colorPhase;
+
+        // top face
+        ctx.beginPath();
+        ctx.moveTo(isoX, isoY - dy - h); ctx.lineTo(isoX + dx, isoY - h);
+        ctx.lineTo(isoX, isoY + dy - h); ctx.lineTo(isoX - dx, isoY - h);
+        ctx.fillStyle = `hsla(${hue}, 80%, 65%, 0.8)`; ctx.fill();
+        ctx.stroke();
+
+        // left face
+        ctx.beginPath();
+        ctx.moveTo(isoX - dx, isoY - h); ctx.lineTo(isoX, isoY + dy - h);
+        ctx.lineTo(isoX, isoY + dy); ctx.lineTo(isoX - dx, isoY);
+        ctx.fillStyle = `hsla(${hue}, 80%, 45%, 0.9)`; ctx.fill();
+        ctx.stroke();
+
+        // right face
+        ctx.beginPath();
+        ctx.moveTo(isoX, isoY + dy - h); ctx.lineTo(isoX + dx, isoY - h);
+        ctx.lineTo(isoX + dx, isoY); ctx.lineTo(isoX, isoY + dy);
+        ctx.fillStyle = `hsla(${hue}, 80%, 30%, 0.9)`; ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = 'rgba(200,222,255,0.7)'; ctx.font = '7px Share Tech Mono';
+      ctx.fillText('3D Density Matrix (Re/Im Mag & Phase)', 10, 15);
+    }
+
+    function drawCorrHistogram() {
+      const canvas = document.getElementById('corr-hist-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * 2 || 600; canvas.height = canvas.offsetHeight * 2 || 200;
+      ctx.scale(2, 2);
+      const W = canvas.width / 2, H = canvas.height / 2;
+      ctx.clearRect(0, 0, W, H);
+      const bs = bellStates[bellState];
+      const probs = bs.amps.map(cabs2);
+      const shots = 1000;
+      // Simulate
+      const results = {
+        zero_zero: Math.round(probs[0] * shots), zero_one: Math.round(probs[1] * shots),
+        one_zero: Math.round(probs[2] * shots), one_one: Math.round(probs[3] * shots)
+      };
+      const bars = [
+        { label: '|00⟩', val: results.zero_zero, col: '#00ffe7' },
+        { label: '|01⟩', val: results.zero_one, col: '#7b2fff' },
+        { label: '|10⟩', val: results.one_zero, col: '#ff4f8b' },
+        { label: '|11⟩', val: results.one_one, col: '#ffd84a' },
+      ];
+      const maxV = Math.max(...bars.map(b => b.val), 1);
+      const bw = W / bars.length;
+      bars.forEach((b, i) => {
+        const bh = Math.max(0, (b.val / maxV) * (H - 25));
+        const x = i * bw + 4, y = H - bh - 20;
+        if (bh > 0) {
+          const g = ctx.createLinearGradient(x, y, x, y + bh);
+          g.addColorStop(0, b.col + 'aa'); g.addColorStop(1, b.col + '22');
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = b.col + '22';
+        }
+        ctx.fillRect(x, y, bw - 8, bh);
+        ctx.strokeStyle = b.col; ctx.lineWidth = 1; ctx.strokeRect(x, y, bw - 8, bh);
+        ctx.fillStyle = b.col; ctx.font = '9px Share Tech Mono'; ctx.textAlign = 'center';
+        ctx.fillText(b.label, x + bw / 2 - 4, Math.max(H - 6, 10));
+        ctx.fillText(b.val, x + bw / 2 - 4, Math.max(y - 3, 8));
+        ctx.textAlign = 'left';
+      });
+    }
+
+    function protocolLog(msg, type = 'info') {
+      const log = document.getElementById('protocol-log');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">LOG</span><span class="log-msg ${type}">${msg}</span>`;
+      log.appendChild(entry); log.scrollTop = log.scrollHeight;
+    }
+
+    // ================================================================
+    //  QEC LAB LOGIC
+    // ================================================================
+    let qecState = {
+      code: null, // 'bitflip' or 'phaseflip'
+      logical: [C(Math.sqrt(0.8)), C(Math.sqrt(0.2))], // default logical state |ψ>
+      error: null,
+      errorTarget: null,
+      syndrome: null
+    };
+
+    function setupQEC(type) {
+      qecState.code = type;
+      qecState.error = null;
+      qecState.errorTarget = null;
+      qecState.syndrome = null;
+      document.getElementById('qec-btn-bit').style.borderColor = type === 'bitflip' ? 'var(--accent)' : 'transparent';
+      document.getElementById('qec-btn-bit').style.color = type === 'bitflip' ? 'var(--accent)' : 'var(--text)';
+      document.getElementById('qec-btn-phase').style.borderColor = type === 'phaseflip' ? 'var(--accent)' : 'transparent';
+      document.getElementById('qec-btn-phase').style.color = type === 'phaseflip' ? 'var(--accent)' : 'var(--text)';
+
+      document.getElementById('qec-proto-name').textContent = type === 'bitflip' ? "3-Qubit Bit Flip" : "3-Qubit Phase Flip";
+      document.getElementById('qec-protects').textContent = type === 'bitflip' ? "X Errors (Bit flippers)" : "Z Errors (Phase flippers)";
+
+      updateQECViz();
+    }
+
+    function injectQECError(errType) {
+      if (!qecState.code) return alert("Select an encoding code first!");
+      const tgt = document.querySelector('input[name="qec-target"]:checked').value;
+      qecState.error = errType;
+      qecState.errorTarget = tgt;
+      qecState.syndrome = null;
+      updateQECViz();
+    }
+
+    function runQECSyndrome() {
+      if (!qecState.code) return;
+      if (!qecState.error) {
+        qecState.syndrome = "00"; // No error measured
+      } else {
+        // Simulate perfect parity measurement mathematically
+        const e = qecState.error;
+        const t = parseInt(qecState.errorTarget);
+        const c = qecState.code;
+
+        if (c === 'bitflip') {
+          if (e === 'Z') qecState.syndrome = 'Fatal (Cannot fix Z)';
+          else {
+            if (t === 0) qecState.syndrome = '11';
+            else if (t === 1) qecState.syndrome = '10';
+            else if (t === 2) qecState.syndrome = '01';
+          }
+        } else if (c === 'phaseflip') {
+          if (e === 'X') qecState.syndrome = 'Fatal (Cannot fix X)';
+          else {
+            if (t === 0) qecState.syndrome = '11';
+            else if (t === 1) qecState.syndrome = '10';
+            else if (t === 2) qecState.syndrome = '01';
+          }
+        }
+      }
+      updateQECViz();
+    }
+
+    function resetQEC() {
+      qecState.code = null;
+      setupQEC(null);
+      document.getElementById('qec-syndrome').innerHTML = `<div style="font-size:2rem; font-family:'Share Tech Mono'; color:var(--dim);">--</div><div style="font-size:0.65rem; color:var(--dim);">No measurement yet</div>`;
+      document.getElementById('qec-proto-name').textContent = "None";
+      document.getElementById('qec-protects').textContent = "--";
+    }
+
+    function updateQECViz() {
+      const fc = document.getElementById('qec-flowchart');
+      if (!qecState.code) {
+        fc.innerHTML = `<div style="color:var(--dim); text-align:center; margin-top:40px;">Select an Encoding Code to begin.</div>`;
+        return;
+      }
+
+      const a0 = qecState.logical[0].re.toFixed(2);
+      const a1 = qecState.logical[1].re.toFixed(2);
+      const initStr = `α|0⟩ + β|1⟩ ≈ ${a0}|0⟩ + ${a1}|1⟩`;
+      const encStr = qecState.code === 'bitflip' ? `${a0}|000⟩ + ${a1}|111⟩` : `${a0}|+++⟩ + ${a1}|---⟩`;
+
+      let html = `
+           <div style="border-left:2px solid var(--accent); padding-left:12px;">
+              <div style="font-size:0.75rem; color:var(--accent2); margin-bottom:4px;">1. LOGICAL INITIALIZATION</div>
+              <div style="font-family:'Share Tech Mono';">${initStr}</div>
+           </div>
+           
+           <div style="border-left:2px solid var(--accent); padding-left:12px;">
+              <div style="font-size:0.75rem; color:var(--accent2); margin-bottom:4px;">2. PHYSICAL ENCODING</div>
+              <div style="font-family:'Share Tech Mono';">${encStr}</div>
+           </div>
+        `;
+
+      let fidelity = 1.0;
+
+      if (qecState.error) {
+        html += `
+               <div style="border-left:2px solid #ff4a4a; padding-left:12px;">
+                  <div style="font-size:0.75rem; color:#ff4a4a; margin-bottom:4px;">3. ENVIRONMENTAL NOISE</div>
+                  <div style="font-family:'Share Tech Mono';">Applied ${qecState.error} error to Physical Qubit ${qecState.errorTarget}</div>
+               </div>
+            `;
+        fidelity = 0.5; // Corrupted
+      } else {
+        html += `<div style="border-left:2px solid var(--border); padding-left:12px; color:var(--dim);">3. No error present.</div>`;
+      }
+
+      if (qecState.syndrome) {
+        const isFatal = qecState.syndrome.includes('Fatal');
+        html += `
+               <div style="border-left:2px solid ${isFatal ? '#ff4a4a' : 'var(--accent)'}; padding-left:12px;">
+                  <div style="font-size:0.75rem; color:${isFatal ? '#ff4a4a' : 'var(--accent2)'}; margin-bottom:4px;">4. SYNDROME DECODING (measured ancillas)</div>
+                  <div style="font-family:'Share Tech Mono';">${qecState.syndrome}</div>
+               </div>
+            `;
+        if (isFatal) {
+          html += `
+               <div style="border-left:2px solid #ff4a4a; padding-left:12px;">
+                  <div style="font-size:0.75rem; color:#ff4a4a; margin-bottom:4px;">5. CORRECTION FAILED</div>
+                  <div style="font-family:'Share Tech Mono';">Code cannot protect against this error type!</div>
+               </div>`;
+          fidelity = 0.0;
+        } else {
+          html += `
+               <div style="border-left:2px solid var(--accent); padding-left:12px;">
+                  <div style="font-size:0.75rem; color:var(--accent2); margin-bottom:4px;">5. FEED-FORWARD CORRECTION</div>
+                  <div style="font-family:'Share Tech Mono';">Flipped Q${qecState.errorTarget} back. State restored!</div>
+               </div>`;
+          fidelity = 1.0;
+        }
+        document.getElementById('qec-syndrome').innerHTML = `<div style="font-size:2rem; font-family:'Share Tech Mono'; color:${isFatal ? '#ff4a4a' : '#00ffe7'};">${qecState.syndrome}</div>`;
+      } else {
+        document.getElementById('qec-syndrome').innerHTML = `<div style="font-size:2rem; font-family:'Share Tech Mono'; color:var(--dim);">--</div>`;
+      }
+
+      fc.innerHTML = html;
+
+      // Draw Fidelity Bar
+      const canvas = document.getElementById('qec-fidelity-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * 2; canvas.height = canvas.offsetHeight * 2;
+      ctx.scale(2, 2);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = fidelity === 1.0 ? '#00ffe7' : (fidelity === 0.0 ? '#ff4a4a' : '#ffd84a');
+      ctx.fillRect(0, 0, canvas.offsetWidth * fidelity, canvas.offsetHeight);
+      document.getElementById('qec-fidelity-text').textContent = (fidelity * 100).toFixed(1) + '%';
+      document.getElementById('qec-fidelity-text').style.color = ctx.fillStyle;
+    }
+
+    // ================================================================
+    //  NISQ LAB LOGIC
+    // ================================================================
+    let nisqState = {
+      active: false,
+      time: 0,
+      initStateStr: '|0⟩',
+      rho: [[C(1, 0), C(0, 0)], [C(0, 0), C(0, 0)]], // 2x2 density matrix for 1 qubit
+      history: { t: [], p0: [], p1: [], coh: [] }
+    };
+
+    function resetNISQ(hard = true) {
+      nisqState.active = false;
+      nisqState.time = 0;
+      document.getElementById('nisq-sim-btn').textContent = "▶ Start Time Flow";
+      document.getElementById('nisq-sim-btn').classList.replace('btn-secondary', 'btn-danger');
+
+      if (hard) {
+        setNISQInitial(nisqState.initStateStr);
+        nisqState.history = { t: [], p0: [], p1: [], coh: [] };
+        document.getElementById('nisq-log').innerHTML = '<div class="log-entry"><span class="log-time">SIM</span><span class="log-msg info">Environment initialized. Waiting for time flow.</span></div>';
+      }
+      drawNISQCurve();
+      drawNISQBloch();
+    }
+
+    function setNISQInitial(stateStr) {
+      nisqState.initStateStr = stateStr;
+      if (stateStr === '|0⟩') nisqState.rho = [[C(1, 0), C(0, 0)], [C(0, 0), C(0, 0)]];
+      if (stateStr === '|1⟩') nisqState.rho = [[C(0, 0), C(0, 0)], [C(0, 0), C(1, 0)]];
+      if (stateStr === '|+⟩') nisqState.rho = [[C(0.5, 0), C(0.5, 0)], [C(0.5, 0), C(0.5, 0)]];
+      if (stateStr === '|i⟩') nisqState.rho = [[C(0.5, 0), C(0, -0.5)], [C(0, 0.5), C(0.5, 0)]];
+      resetNISQ(false);
+    }
+
+    function toggleNISQSim() {
+      nisqState.active = !nisqState.active;
+      if (nisqState.active) {
+        document.getElementById('nisq-sim-btn').textContent = "⏸ Pause Time";
+        document.getElementById('nisq-sim-btn').classList.replace('btn-danger', 'btn-secondary');
+        requestAnimationFrame(animateNISQ);
+      } else {
+        document.getElementById('nisq-sim-btn').textContent = "▶ Resume Time Flow";
+        document.getElementById('nisq-sim-btn').classList.replace('btn-secondary', 'btn-danger');
+      }
+    }
+
+    function updateNISQ() {
+      // Just trigger readouts update
+      drawNISQCurve();
+    }
+
+    function animateNISQ() {
+      if (!nisqState.active) return;
+
+      if (document.getElementById('tab-nisq').style.display === 'none') {
+        requestAnimationFrame(animateNISQ);
+        return;
+      }
+
+      const t1_rate = parseFloat(document.getElementById('nisq-t1').value) / 1000;
+      const t2_rate = parseFloat(document.getElementById('nisq-t2').value) / 1000;
+
+      // Evolve Density Matrix rho
+      // Amplitude Damping (T1): rho_00 += gamma * rho_11; rho_11 -= gamma * rho_11; rho_01 *= sqrt(1-gamma)
+      // Phase Damping (T2*): rho_01 *= (1-lambda)
+
+      const gamma = t1_rate * 0.1; // scale DT
+      const lambda = t2_rate * 0.1;
+
+      let p1_decay = nisqState.rho[1][1].re * gamma;
+      nisqState.rho[0][0].re += p1_decay;
+      nisqState.rho[1][1].re -= p1_decay;
+
+      const dephase = Math.sqrt(1 - gamma) * (1 - lambda);
+      nisqState.rho[0][1].re *= dephase;
+      nisqState.rho[0][1].im *= dephase;
+      nisqState.rho[1][0].re *= dephase;
+      nisqState.rho[1][0].im *= dephase;
+
+      nisqState.time += 1;
+
+      if (nisqState.time % 2 === 0) { // Sample every 2 frames
+        nisqState.history.t.push(nisqState.time);
+        nisqState.history.p0.push(nisqState.rho[0][0].re);
+        nisqState.history.p1.push(nisqState.rho[1][1].re);
+        nisqState.history.coh.push(cabs(nisqState.rho[0][1]));
+        if (nisqState.history.t.length > 200) {
+          nisqState.history.t.shift();
+          nisqState.history.p0.shift();
+          nisqState.history.p1.shift();
+          nisqState.history.coh.shift();
+        }
+        drawNISQCurve();
+      }
+
+      drawNISQBloch();
+
+      requestAnimationFrame(animateNISQ);
+    }
+
+    function drawNISQCurve() {
+      const canvas = document.getElementById('nisq-curve-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.offsetWidth;
+      const H = canvas.offsetHeight;
+      canvas.width = W * 2; canvas.height = H * 2;
+      ctx.scale(2, 2);
+      ctx.clearRect(0, 0, W, H);
+
+      const h = nisqState.history;
+      if (h.t.length === 0) return;
+
+      const drawLine = (arr, color) => {
+        ctx.beginPath();
+        arr.forEach((val, i) => {
+          const x = (i / 200) * W;
+          const y = H - (val * H);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      };
+
+      drawLine(h.p0, '#00ffe7');
+      drawLine(h.p1, '#7b2fff');
+      drawLine(h.coh, '#ffd84a');
+    }
+
+    function drawNISQBloch() {
+      const canvas = document.getElementById('nisq-bloch-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = 220, H = 220;
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W / 2, cy = H / 2, r = 90;
+
+      // Draw Sphere Wireframe
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = '#0d2044'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.3, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#0d2044'; ctx.stroke();
+
+      // Axes
+      ctx.beginPath(); ctx.moveTo(cx, cy - r - 10); ctx.lineTo(cx, cy + r + 10);
+      ctx.moveTo(cx - r - 10, cy); ctx.lineTo(cx + r + 10, cy);
+      ctx.strokeStyle = 'rgba(200,222,255,0.1)'; ctx.stroke();
+      ctx.fillStyle = 'var(--dim)'; ctx.font = '10px Share Tech Mono';
+      ctx.fillText('|0⟩', cx - 5, cy - r - 15); ctx.fillText('|1⟩', cx - 5, cy + r + 20);
+
+      // Calculate Bloch Vector from Density Matrix
+      // P = Tr(rho * sigma)
+      const rho = nisqState.rho;
+      const x = 2 * rho[0][1].re;
+      const y = 2 * rho[1][0].im; // rho[1][0] is conj(rho[0][1]) so im is -rho[0][1].im. Wait: Tr(Y rho) = i(rho_10 - rho_01) = i(-2i Im) = 2 Im(rho_01)
+      const z = rho[0][0].re - rho[1][1].re;
+
+      const px = cx + x * r;
+      const py = cy - z * r; // Z is up
+
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py);
+      ctx.strokeStyle = '#ff4a4a'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff4a4a'; ctx.fill();
+
+      // Readouts
+      const rad = Math.sqrt(x * x + y * y + z * z);
+      const purity = 0.5 * (1 + rad * rad);
+      document.getElementById('nisq-r-val').textContent = rad.toFixed(3);
+      document.getElementById('nisq-purity-val').textContent = purity.toFixed(3);
+
+      if (rad < 0.999) {
+        document.getElementById('nisq-r-val').style.color = '#ff4a4a';
+      } else {
+        document.getElementById('nisq-r-val').style.color = '#00ffe7';
+      }
+    }
+
+    // ================================================================
+    //  TAB SWITCHING
+    // ================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).style.display = 'grid';
+      event.target.classList.add('active');
+
+      if (tab === 'bloch') updateBlochViz();
+      if (tab === 'circuit') renderCircuit();
+      if (tab === 'algorithms') updateAlgoViz();
+      if (tab === 'entangle') { setBellState(bellState); drawEntangleViz(); drawDensityMatrix(); drawCorrHistogram(); updateEPR(); }
+      if (tab === 'qec') updateQECViz();
+      if (tab === 'nisq' && nisqState.active) { requestAnimationFrame(animateNISQ); drawNISQBloch(); }
+    }
+
+    // ================================================================
+    //  INIT
+    // ================================================================
+    window.addEventListener('load', () => {
+      updateBlochViz();
+
+      // Initialize Tooltips
+      const tBox = document.getElementById('global-tooltip');
+      document.addEventListener('mouseover', (e) => {
+        const target = e.target.closest('[data-tooltip]');
+        if (target) {
+          tBox.innerHTML = target.getAttribute('data-tooltip');
+          tBox.classList.add('visible');
+          const rect = target.getBoundingClientRect();
+          tBox.style.left = (rect.left + rect.width / 2) + 'px';
+          tBox.style.top = (rect.top - 5) + 'px';
+        }
+      });
+      document.addEventListener('mouseout', (e) => {
+        const target = e.target.closest('[data-tooltip]');
+        if (target) tBox.classList.remove('visible');
+      });
+      updateStateFormula();
+      drawHistogram();
+      drawPhase();
+      animate();
+
+      // Init algo
+      selectAlgo('deutsch');
+
+      // Redraw canvases on tab switch with small delay
+      setTimeout(() => {
+        drawHistogram(); drawPhase();
+      }, 100);
+    });
+
+    window.addEventListener('resize', () => {
+      drawHistogram(); drawPhase(); drawAlgoAmplitudes(); drawComplexityChart();
+      if (document.getElementById('tab-entangle').classList.contains('active')) {
+        drawEntangleViz(); drawDensityMatrix(); drawCorrHistogram();
+      }
+      renderCircuit(); renderAlgoCircuit();
+    });
+  </script>
+</body>
+
+</html>
